@@ -9,10 +9,10 @@ Usage Examples:
     python run_eval.py --dry-run
 
     # Run on a subset of tasks
-    python run_eval.py --provider gemini --model gemini-2.5-flash --tasks EC-001,EC-008 --trials 1
+    python run_eval.py --provider gemini --model gemini-3.5-flash-lite --tasks EC-001,EC-008 --trials 1
 
     # Full benchmark evaluation (3 trials per task)
-    python run_eval.py --provider gemini --model gemini-2.5-flash --trials 3
+    python run_eval.py --provider gemini --model gemini-3.5-flash-lite --trials 3
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from graders.pilot_grader import PilotGrader, safe_parse_json
-from model.gemini_client import GenerationConfig, GeminiClient, ModelResponse
+from model.gemini_client import GenerationConfig, GeminiClient, ModelResponse, load_dotenv
 from model.prompt_loader import DEFAULT_PROMPT_VERSION, PromptLoader
 
 
@@ -176,6 +176,9 @@ class EvaluationHarness:
                     "is_valid_json": is_valid_json,
                     "api_error_details": model_resp.api_error_details,
                     "latency_ms": model_resp.latency_ms,
+                    "total_latency_ms": model_resp.total_latency_ms,
+                    "attempts": model_resp.attempts,
+                    "attempt_history": model_resp.attempt_history,
                     "prompt_token_count": model_resp.prompt_token_count,
                     "candidates_token_count": model_resp.candidates_token_count,
                     "grader_result": grader_result.to_dict(),
@@ -320,7 +323,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--model",
         type=str,
-        default=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
+        default=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         help="Exact model identifier to evaluate.",
     )
     parser.add_argument(
@@ -374,6 +377,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    load_dotenv()
     args = parse_args()
 
     # Determine tasks to run

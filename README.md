@@ -185,14 +185,14 @@ The test suite covers 29 tests:
 2. Configure credentials and model settings in `.env`:
    ```bash
    GEMINI_API_KEY=your_actual_gemini_api_key
-   GEMINI_MODEL=gemini-2.5-flash
+   GEMINI_MODEL=gemini-3.5-flash-lite
    GEMINI_TIMEOUT_SECONDS=60
    GEMINI_MAX_RETRIES=3
    ```
    Alternatively, export environment variables directly:
    ```bash
    export GEMINI_API_KEY="your_api_key_here"
-   export GEMINI_MODEL="gemini-2.5-flash"
+   export GEMINI_MODEL="gemini-3.5-flash-lite"
    ```
 
 ### Running Model Evaluations
@@ -206,13 +206,13 @@ python run_eval.py --dry-run
 #### B. Evaluating a Task Subset
 Run an evaluation on specific tasks (e.g., `EC-001` and `EC-008`):
 ```bash
-python run_eval.py --provider gemini --model gemini-2.5-flash --tasks EC-001,EC-008 --trials 1
+python run_eval.py --provider gemini --model gemini-3.5-flash-lite --tasks EC-001,EC-008 --trials 1
 ```
 
 #### C. Running the Full Benchmark
 Run all 9 pilot tasks across 3 independent repetitions with zero temperature:
 ```bash
-python run_eval.py --provider gemini --model gemini-2.5-flash --trials 3 --temperature 0.0
+python run_eval.py --provider gemini --model gemini-3.5-flash-lite --trials 3 --temperature 0.0
 ```
 
 ### Output File Descriptions
