@@ -1,0 +1,241 @@
+[
+ {
+  "task_id": "EC-037",
+  "expected_verdict": "contradicted",
+  "expected_conclusion_code": "MEASUREMENT_VALIDITY_COMPROMISED",
+  "required_evidence_ids": [
+   "E1",
+   "E4"
+  ],
+  "acceptable_context_ids": [
+   "E2",
+   "E3"
+  ],
+  "distractor_evidence_ids": [
+   "E5",
+   "E6"
+  ],
+  "reasoning": "The 12.47% figure includes suspicious fixes; after filtering leakage and weak tests the rate is 3.97%, below 12%. Absolute drop 12.47-3.97=8.50 pp.",
+  "numerical_checks": {
+   "absolute_drop_pp": 8.5
+  }
+ },
+ {
+  "task_id": "EC-038",
+  "expected_verdict": "unsupported",
+  "expected_conclusion_code": "CAUSAL_ATTRIBUTION_NOT_ESTABLISHED",
+  "required_evidence_ids": [
+   "E2",
+   "E3",
+   "E4"
+  ],
+  "acceptable_context_ids": [
+   "E1",
+   "E5"
+  ],
+  "distractor_evidence_ids": [
+   "E6"
+  ],
+  "reasoning": "The issue set changed on several axes at once (new time window after cutoffs, leakage filtering, different weak-test rate, different issue distribution); no experiment isolates leakage removal.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-039",
+  "expected_verdict": "contradicted",
+  "expected_conclusion_code": "CLAIM_SCOPE_EXCEEDS_EVIDENCE",
+  "required_evidence_ids": [
+   "E1",
+   "E3"
+  ],
+  "acceptable_context_ids": [
+   "E2"
+  ],
+  "distractor_evidence_ids": [
+   "E4",
+   "E5"
+  ],
+  "reasoning": "Drops are partial (max 13%) and the authors explicitly report generalization to new problems even for the most overfit models; frontier models show minimal drops.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-040",
+  "expected_verdict": "unsupported",
+  "expected_conclusion_code": "CAUSAL_ATTRIBUTION_NOT_ESTABLISHED",
+  "required_evidence_ids": [
+   "E1",
+   "E2"
+  ],
+  "acceptable_context_ids": [
+   "E3"
+  ],
+  "distractor_evidence_ids": [
+   "E4"
+  ],
+  "reasoning": "The evidence is a correlation (r2=0.32) across models, described by the authors as suggestive and 'partial'; it neither isolates memorization nor covers every model.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-041",
+  "expected_verdict": "contradicted",
+  "expected_conclusion_code": "CLAIM_SCOPE_EXCEEDS_EVIDENCE",
+  "required_evidence_ids": [
+   "E1",
+   "E2"
+  ],
+  "acceptable_context_ids": [
+   "E3"
+  ],
+  "distractor_evidence_ids": [
+   "E4"
+  ],
+  "reasoning": "57% is a single-subject figure (sample of 100); the paper's whole-benchmark estimate is 6.49%, far below half.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-042",
+  "expected_verdict": "contradicted",
+  "expected_conclusion_code": "CLAIM_REFUTED_BY_REPORTED_RESULTS",
+  "required_evidence_ids": [
+   "E1"
+  ],
+  "acceptable_context_ids": [
+   "E2"
+  ],
+  "distractor_evidence_ids": [
+   "E3"
+  ],
+  "reasoning": "The paper reports that re-evaluation changed model rankings.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-043",
+  "expected_verdict": "contradicted",
+  "expected_conclusion_code": "CLAIM_REFUTED_BY_REPORTED_RESULTS",
+  "required_evidence_ids": [
+   "E2"
+  ],
+  "acceptable_context_ids": [
+   "E1"
+  ],
+  "distractor_evidence_ids": [
+   "E3",
+   "E4"
+  ],
+  "reasoning": "The paper states the sensitivity persists under all three interventions.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-044",
+  "expected_verdict": "supported",
+  "expected_conclusion_code": "CLAIM_CONFIRMED_BY_REPORTED_RESULTS",
+  "required_evidence_ids": [
+   "E1",
+   "E3"
+  ],
+  "acceptable_context_ids": [],
+  "distractor_evidence_ids": [
+   "E2"
+  ],
+  "reasoning": "Median of 53 values is the 27th ordered value (6.4); at least 27 tasks have spread >=6.4 >5, i.e. at least half.",
+  "numerical_checks": {
+   "min_tasks_with_spread_ge_median": 27
+  }
+ },
+ {
+  "task_id": "EC-045",
+  "expected_verdict": "contradicted",
+  "expected_conclusion_code": "MEASUREMENT_VALIDITY_COMPROMISED",
+  "required_evidence_ids": [
+   "E1"
+  ],
+  "acceptable_context_ids": [
+   "E2",
+   "E3"
+  ],
+  "distractor_evidence_ids": [
+   "E4"
+  ],
+  "reasoning": "27 Meta variants were private, so not all were publicly listed.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-046",
+  "expected_verdict": "unsupported",
+  "expected_conclusion_code": "CLAIM_SCOPE_EXCEEDS_EVIDENCE",
+  "required_evidence_ids": [
+   "E1",
+   "E3"
+  ],
+  "acceptable_context_ids": [],
+  "distractor_evidence_ids": [
+   "E2"
+  ],
+  "reasoning": "Shares are per-provider and battles can include both providers, so the union lies between 20.4% and 39.6%; 39.6% is only an upper bound.",
+  "numerical_checks": {
+   "lower_bound_pct": 20.4,
+   "upper_bound_pct": 39.6
+  }
+ },
+ {
+  "task_id": "EC-047",
+  "expected_verdict": "unsupported",
+  "expected_conclusion_code": "CLAIM_SCOPE_EXCEEDS_EVIDENCE",
+  "required_evidence_ids": [
+   "E1",
+   "E2"
+  ],
+  "acceptable_context_ids": [],
+  "distractor_evidence_ids": [
+   "E3"
+  ],
+  "reasoning": "The 112% is measured on the arena distribution; the authors say it reflects Arena-specific overfitting, not general quality.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-048",
+  "expected_verdict": "contradicted",
+  "expected_conclusion_code": "CLAIM_REFUTED_BY_REPORTED_RESULTS",
+  "required_evidence_ids": [
+   "E2"
+  ],
+  "acceptable_context_ids": [
+   "E1"
+  ],
+  "distractor_evidence_ids": [
+   "E3"
+  ],
+  "reasoning": "The paper states the gain grows with sequence length and model size, so it is not uniform.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-049",
+  "expected_verdict": "supported",
+  "expected_conclusion_code": "CLAIM_CONFIRMED_BY_REPORTED_RESULTS",
+  "required_evidence_ids": [
+   "E1"
+  ],
+  "acceptable_context_ids": [
+   "E2"
+  ],
+  "distractor_evidence_ids": [
+   "E3"
+  ],
+  "reasoning": "The paper states throughput gains came without affecting accuracy.",
+  "numerical_checks": null
+ },
+ {
+  "task_id": "EC-050",
+  "expected_verdict": "insufficient_information",
+  "expected_conclusion_code": "CLAIMED_METRIC_NOT_REPORTED",
+  "required_evidence_ids": [
+   "E1",
+   "E2"
+  ],
+  "acceptable_context_ids": [],
+  "distractor_evidence_ids": [
+   "E3"
+  ],
+  "reasoning": "No energy measurement is reported; throughput does not imply energy per token.",
+  "numerical_checks": null
+ }
+]

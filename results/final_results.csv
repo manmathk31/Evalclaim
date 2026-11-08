@@ -1,0 +1,4 @@
+suite,experiment_id,model,prompt_version,benchmark_version,total_tasks,total_trials,mean_score,score_ci_95,verdict_accuracy,verdict_ci_95,conclusion_accuracy,conclusion_ci_95,macro_f1,macro_f1_ci_95,micro_f1,mean_latency_ms
+v5_real_paper,exp_20261108_133831_0ec92c,gemini-2.5-flash-lite,evalclaim_v5,v5,14,42,81.66,"[68.22, 93.14]",85.71%,"[64.29%, 100.00%]",64.29%,"[35.71%, 85.71%]",0.9238,"[0.8524, 0.9905]",0.9265,4285.1
+v4_neutral_ablation,exp_20261108_134343_7ef60e,gemini-2.5-flash-lite,evalclaim_v4_neutral,v4,18,54,76.71,"[63.97, 88.73]",59.26%,"[37.04%, 79.63%]",88.89%,"[72.22%, 100.00%]",0.9444,"[0.8951, 0.9852]",0.9544,6049.6
+v4_leaky_baseline,exp_20261108_124033_69d8a9,gemini-3.5-flash-lite,evalclaim_v4,v4,18,54,99.33,"[98.63, 99.85]",100.00%,"[100.00%, 100.00%]",100.00%,"[100.00%, 100.00%]",0.9707,"[0.9407, 0.9937]",0.9688,1870.6

@@ -337,13 +337,13 @@ class TestGeminiClientReliability(unittest.TestCase):
         self.assertEqual(resp.attempts, 1)
         self.assertEqual(resp.attempt_history[0]["status"], "success")
 
-    # 14. Default model identifier is gemini-3.5-flash-lite and respects precedence
+    # 14. Default model identifier is gemini-2.5-flash-lite and respects precedence
     def test_default_model_identifier_and_precedence(self):
         import os
         # Case 1: Default fallback when GEMINI_MODEL is unset
         with patch.dict(os.environ, {}, clear=True):
             client = GeminiClient(api_key="mock_key")
-            self.assertEqual(client.model_name, "gemini-3.5-flash-lite")
+            self.assertEqual(client.model_name, "gemini-2.5-flash-lite")
 
         # Case 2: Environment variable overrides default
         with patch.dict(os.environ, {"GEMINI_MODEL": "custom-gemini-model"}):

@@ -74,7 +74,7 @@ class EvaluationHarness:
         client: GeminiClient,
         task_ids: Optional[Sequence[str]] = None,
         trials_per_task: int = 1,
-        benchmark_version: str = "v4",
+        benchmark_version: str = "v5",
         prompt_version: str = DEFAULT_PROMPT_VERSION,
         config: Optional[GenerationConfig] = None,
         experiment_id: Optional[str] = None,
@@ -92,9 +92,9 @@ class EvaluationHarness:
         if min_request_interval is not None:
             interval = max(0.0, float(min_request_interval))
         else:
-            # 15 RPM limit requires at least 4.0s; 4.3s provides safety margin against clock drift/bursts
+            # 10 RPM limit requires at least 6.0s; 6.5s provides safety margin against clock drift/bursts
             # Mock mode uses 0.0s for instantaneous testing
-            interval = 0.0 if client.mock_handler is not None else 4.3
+            interval = 0.0 if client.mock_handler is not None else 6.5
 
         # Select tasks
         all_tasks = self.grader.tasks
@@ -385,15 +385,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--model",
         type=str,
-        default=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        default=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-lite"),
         help="Exact model identifier to evaluate.",
     )
     parser.add_argument(
         "--benchmark-version",
         type=str,
-        default="v4",
-        choices=["pilot", "v3", "v4"],
-        help="Benchmark suite version ('pilot' for 9-task baseline, 'v3' for 18-task expanded suite, 'v4' for 18-task evolution suite).",
+        default="v5",
+        choices=["pilot", "v3", "v4", "v5"],
+        help="Benchmark suite version ('pilot' for 9-task baseline, 'v3' for 18-task expanded suite, 'v4' for 18-task evolution suite, 'v5' for 14-task real-paper suite).",
     )
     parser.add_argument(
         "--tasks",
@@ -435,14 +435,14 @@ def parse_args() -> argparse.Namespace:
         "--prompt-version",
         type=str,
         default=None,
-        choices=["v1", "v2", "v3", "v4", "evalclaim_v1", "evalclaim_v2", "evalclaim_v3", "evalclaim_v4"],
-        help="Prompt contract version. Defaults dynamically to 'v4' for benchmark v4, 'v3' for benchmark v3, and 'v2' for pilot.",
+        choices=["v1", "v2", "v3", "v4", "v4_neutral", "v5", "evalclaim_v1", "evalclaim_v2", "evalclaim_v3", "evalclaim_v4", "evalclaim_v4_neutral", "evalclaim_v5"],
+        help="Prompt contract version. Defaults dynamically to 'v5' for benchmark v5, 'v4' for v4, 'v3' for v3, and 'v2' for pilot.",
     )
     parser.add_argument(
         "--min-request-interval",
         type=float,
         default=None,
-        help="Minimum seconds between consecutive live API requests to respect provider rate limits (default: 4.3s for live Gemini to respect 15 RPM limit; 0s for mock).",
+        help="Minimum seconds between consecutive live API requests to respect provider rate limits (default: 6.5s for live Gemini to respect 10 RPM limit; 0s for mock).",
     )
     parser.add_argument(
         "--dry-run",
@@ -462,7 +462,11 @@ def main() -> None:
         sys.exit(1)
 
     # Resolve benchmark dataset paths and default prompt version
-    if args.benchmark_version == "v4":
+    if args.benchmark_version == "v5":
+        tasks_path = PROJECT_ROOT / "tasks" / "evalclaim_v5_tasks.json"
+        reference_path = PROJECT_ROOT / "reference" / "evalclaim_v5_answers.json"
+        default_prompt = "evalclaim_v5"
+    elif args.benchmark_version == "v4":
         tasks_path = PROJECT_ROOT / "tasks" / "evalclaim_v4_tasks.json"
         reference_path = PROJECT_ROOT / "reference" / "evalclaim_v4_answers.json"
         default_prompt = "evalclaim_v4"
@@ -485,7 +489,7 @@ def main() -> None:
         resolved_prompt = normalize_prompt_version(args.prompt_version)
 
     # Incompatibility checks between benchmark suite and prompt version
-    if args.benchmark_version == "pilot" and resolved_prompt in ["evalclaim_v3", "evalclaim_v4"]:
+    if args.benchmark_version == "pilot" and resolved_prompt not in ["evalclaim_v1", "evalclaim_v2"]:
         sys.stderr.write(
             f"ERROR: Incompatible configuration: benchmark 'pilot' (9 tasks) cannot be paired with "
             f"prompt '{resolved_prompt}'. Use prompt 'v2' or 'v1' for pilot.\n"
@@ -497,10 +501,16 @@ def main() -> None:
             f"prompt '{resolved_prompt}'. Use prompt 'v3' for benchmark v3.\n"
         )
         sys.exit(1)
-    if args.benchmark_version == "v4" and resolved_prompt != "evalclaim_v4":
+    if args.benchmark_version == "v4" and resolved_prompt not in ["evalclaim_v4", "evalclaim_v4_neutral"]:
         sys.stderr.write(
             f"ERROR: Incompatible configuration: evolution benchmark 'v4' (18 tasks) cannot be paired with "
-            f"prompt '{resolved_prompt}'. Use prompt 'v4' for benchmark v4.\n"
+            f"prompt '{resolved_prompt}'. Use prompt 'v4' or 'v4_neutral' for benchmark v4.\n"
+        )
+        sys.exit(1)
+    if args.benchmark_version == "v5" and resolved_prompt != "evalclaim_v5":
+        sys.stderr.write(
+            f"ERROR: Incompatible configuration: benchmark 'v5' (14 tasks) cannot be paired with "
+            f"prompt '{resolved_prompt}'. Use prompt 'v5' for benchmark v5.\n"
         )
         sys.exit(1)
 
@@ -563,7 +573,9 @@ def main() -> None:
 
     if is_mock:
         print(">>> MOCK RUN: Using synthetic mock provider (Zero network/API calls) <<<")
-        if resolved_prompt in ["evalclaim_v3", "evalclaim_v4"]:
+        if resolved_prompt == "evalclaim_v5":
+            mock_conclusion = "CLAIM_CONFIRMED_BY_REPORTED_RESULTS"
+        elif resolved_prompt in ["evalclaim_v3", "evalclaim_v4", "evalclaim_v4_neutral"]:
             mock_conclusion = "MODEL_A_STATISTICALLY_SUPERIOR"
         else:
             mock_conclusion = "A_BETTER"

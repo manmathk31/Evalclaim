@@ -1,0 +1,836 @@
+[
+ {
+  "task_id": "EC-037",
+  "category": "benchmark_validity_leakage",
+  "difficulty": "hard",
+  "report": "Excerpt from an empirical audit of the SWE-bench issue-resolution benchmark (2,294 GitHub issues). The audited system is SWE-Agent + GPT-4 on the full SWE-bench set.",
+  "researcher_claim": "SWE-Agent + GPT-4 independently resolved at least 12% of SWE-bench issues, without relying on leaked solutions or weak tests.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "The resolution rate of SWE-Agent + GPT-4 on SWE-bench as originally scored is 12.47%."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "32.67% of the successful patches involved 'solution leakage': the solution was provided in the issue report or its comments."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "31.08% of the passed patches are suspicious because the tests were not adequate to verify patch correctness (weak tests)."
+   },
+   {
+    "evidence_id": "E4",
+    "description": "After filtering out issues with solution leakage or weak tests ('suspicious fixes'), the resolution rate of SWE-Agent + GPT-4 is 3.97%."
+   },
+   {
+    "evidence_id": "E5",
+    "description": "SWE-bench Lite has 300 bug-fixing issues and SWE-bench Verified has 500 issues with clear descriptions and strong tests."
+   },
+   {
+    "evidence_id": "E6",
+    "description": "On the newly collected SWE-Bench+ issues (created 2023-11-01 to 2024-08-22), SWE-Agent + GPT-4 resolves 0.55%."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "numerical_checks": {
+     "type": "object",
+     "description": "Report exactly these numeric keys.",
+     "properties": {
+      "absolute_drop_pp": {
+       "type": "number",
+       "description": "12.47 minus 3.97 in percentage points"
+      }
+     },
+     "required": [
+      "absolute_drop_pp"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-038",
+  "category": "causal_attribution",
+  "difficulty": "hard",
+  "report": "Excerpt from the same audit. SWE-Bench+ is a new dataset built from the SWE-bench methodology.",
+  "researcher_claim": "Removing solution-leaked issues is by itself what lowers SWE-Agent + GPT-4's resolution rate from 3.97% (filtered SWE-bench) to 0.55% (SWE-Bench+).",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "On SWE-bench after filtering suspicious fixes, SWE-Agent + GPT-4 resolves 3.97%."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "On SWE-Bench+, the same system resolves 0.55%."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "SWE-Bench+ was built with the same collection methodology as SWE-bench, except issues with answer leakage were filtered out."
+   },
+   {
+    "evidence_id": "E4",
+    "description": "SWE-Bench+ contains issues created between 2023-11-01 and 2024-08-22, after the most recent model cut-off date considered; over 94% of original SWE-bench issues were created before LLM knowledge cut-off dates."
+   },
+   {
+    "evidence_id": "E5",
+    "description": "The authors report that SWE-Bench+ has the lowest proportion of weak-test issues among the variants but weak tests are not eliminated."
+   },
+   {
+    "evidence_id": "E6",
+    "description": "Over 94% of SWE-bench issues predate LLM knowledge cutoffs."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-039",
+  "category": "claim_scope",
+  "difficulty": "medium",
+  "report": "Excerpt from a study that built GSM1k, 1,250 newly written grade-school math problems matched to GSM8k (8.5k problems) in style and difficulty, and evaluated many open and closed LLMs on both.",
+  "researcher_claim": "The GSM1k study shows that models scoring highly on GSM8k cannot solve new grade-school problems; their GSM8k scores reflect memorization alone.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "Accuracy drops of up to 13% were observed between GSM8k and GSM1k, with the worst model performing 13% worse on GSM1k."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "Mistral and Phi families show almost 10% drops on GSM1k relative to GSM8k; Gemini, GPT and Claude models show little to no signs of overfitting."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "The authors state that all models, including the most overfit ones, are still capable of successfully generalizing to new grade-school problems, albeit occasionally at lower rates than their benchmark numbers suggest."
+   },
+   {
+    "evidence_id": "E4",
+    "description": "GSM1k contains 1,250 problems; GSM8k contains 8.5k problems."
+   },
+   {
+    "evidence_id": "E5",
+    "description": "No language models were used in constructing GSM1k."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-040",
+  "category": "causal_attribution",
+  "difficulty": "hard",
+  "report": "Excerpt from the GSM1k study's analysis of why some models score lower on GSM1k than GSM8k.",
+  "researcher_claim": "The study establishes that memorization of GSM8k examples is the cause of every model's GSM8k-to-GSM1k performance gap.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "The authors find a positive relationship (Spearman's r2 = 0.32) between a model's probability of generating examples from GSM8k and its performance gap between GSM8k and GSM1k."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "The authors describe this as suggesting that many models may have partially memorized GSM8k."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "Gemini, GPT and Claude show little to no gap between GSM8k and GSM1k."
+   },
+   {
+    "evidence_id": "E4",
+    "description": "GSM1k was built to match GSM8k in human solve rates, number of solution steps and answer magnitude."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-041",
+  "category": "claim_scope",
+  "difficulty": "medium",
+  "report": "Excerpt from a manual audit of MMLU. The authors re-annotated MMLU-Redux: 5,700 questions across all 57 MMLU subjects (100 randomly selected per subject) using 14 human experts.",
+  "researcher_claim": "The MMLU audit found that more than half of all MMLU questions contain errors.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "57% of the analysed questions in the Virology subset contain errors."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "Using stratified sampling, the authors estimate that 6.49% of questions in the complete MMLU dataset contain errors."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "MMLU-Redux covers 5,700 re-annotated questions across 57 subjects."
+   },
+   {
+    "evidence_id": "E4",
+    "description": "Inter-annotator agreement (Cohen's kappa) on Virology was 0.67."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-042",
+  "category": "benchmark_validity",
+  "difficulty": "medium",
+  "report": "Excerpt from the same MMLU audit's re-evaluation of leading LLMs.",
+  "researcher_claim": "Correcting MMLU's labeling errors does not change how leading LLMs are ranked.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "The authors re-evaluated leading LLMs on MMLU-Redux and found performance metrics notably altered, changing their ranking."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "The authors estimate 6.49% of MMLU questions contain errors."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "MMLU-Redux was annotated by 14 human experts using a hierarchical error protocol."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-043",
+  "category": "evaluation_validity",
+  "difficulty": "medium",
+  "report": "Excerpt from a study of how meaning-preserving prompt formatting changes LLM accuracy in few-shot settings.",
+  "researcher_claim": "Using larger models, more few-shot examples, or instruction tuning removes LLM sensitivity to prompt formatting.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "Accuracy varied by up to 76 points for LLaMA-2-13B between semantically equivalent prompt formats, and by about 10 points on average across 50+ tasks and several models."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "The authors report this variance is not eliminated by adding few-shot examples, increasing model size, or instruction tuning."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "Format performance only weakly correlates between models."
+   },
+   {
+    "evidence_id": "E4",
+    "description": "FormatSpread evaluates sampled formats without access to model weights at under 10 USD on average per task."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-044",
+  "category": "statistical_reasoning",
+  "difficulty": "hard",
+  "report": "Excerpt from the FormatSpread evaluation of GPT-3.5 across 53 tasks and 320 prompt formats. 'Spread' is the performance range (best minus worst format) per task.",
+  "researcher_claim": "For GPT-3.5, at least half of the 53 tasks showed a best-to-worst prompt-format gap above 5 accuracy points.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "FormatSpread found a spread up to 56 accuracy points with a median spread of 6.4 accuracy points for GPT-3.5, across 320 formats and 53 tasks."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "Across 50+ tasks and several open models, the average accuracy difference between formats is about 10 points."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "The median spread is computed over the 53 tasks."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "numerical_checks": {
+     "type": "object",
+     "description": "Report exactly these numeric keys.",
+     "properties": {
+      "min_tasks_with_spread_ge_median": {
+       "type": "number",
+       "description": "Minimum number of the 53 tasks whose spread is at least the median"
+      }
+     },
+     "required": [
+      "min_tasks_with_spread_ge_median"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-045",
+  "category": "benchmark_validity_selective_reporting",
+  "difficulty": "hard",
+  "report": "Excerpt from an audit of Chatbot Arena covering about 2M battles, 42 providers and 243 models (Jan 2024-Apr 2025).",
+  "researcher_claim": "Every model variant Meta tested on Chatbot Arena in the lead-up to the Llama 4 release was publicly listed on the leaderboard.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "The authors identify 27 private LLM variants tested by Meta in the lead-up to the Llama 4 release."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "The authors describe an undisclosed policy allowing some providers to test many variants privately and release only the best-performing checkpoint."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "Chatbot Arena does not require all submitted models to be made public."
+   },
+   {
+    "evidence_id": "E4",
+    "description": "Providers such as Google and OpenAI received an estimated 19.2% and 20.4% of all Arena data."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-046",
+  "category": "numerical_reasoning",
+  "difficulty": "hard",
+  "report": "Excerpt from the Chatbot Arena audit on data access. Arena battles involve two models, so one battle can supply data to two providers.",
+  "researcher_claim": "Google and OpenAI together received 39.6% of all Chatbot Arena data.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "Google and OpenAI received an estimated 19.2% and 20.4% of all data on the Arena, respectively."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "A combined 83 open-weight models received an estimated 29.7% of the total data."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "Each Arena battle compares two anonymous models."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "numerical_checks": {
+     "type": "object",
+     "description": "Report exactly these numeric keys.",
+     "properties": {
+      "lower_bound_pct": {
+       "type": "number",
+       "description": "Smallest possible combined share"
+      },
+      "upper_bound_pct": {
+       "type": "number",
+       "description": "Largest possible combined share"
+      }
+     },
+     "required": [
+      "lower_bound_pct",
+      "upper_bound_pct"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-047",
+  "category": "claim_scope",
+  "difficulty": "medium",
+  "report": "Excerpt from the Chatbot Arena audit's experiment on the benefit of Arena data.",
+  "researcher_claim": "Training on Chatbot Arena data improves general model quality by up to 112%.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "Even limited additional Arena data can yield relative performance gains of up to 112% on the arena distribution, per conservative estimates."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "The authors state these dynamics result in overfitting to Arena-specific dynamics rather than general model quality."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "Arena data is concentrated among a few providers."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-048",
+  "category": "efficiency_claims",
+  "difficulty": "medium",
+  "report": "Excerpt from the vLLM paper comparing vLLM to FasterTransformer and Orca serving systems.",
+  "researcher_claim": "vLLM's throughput advantage over Orca and FasterTransformer is the same at all sequence lengths and model sizes.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "vLLM improves throughput of popular LLMs by 2-4x with the same level of latency compared to FasterTransformer and Orca."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "The improvement is more pronounced with longer sequences, larger models, and more complex decoding algorithms."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "vLLM achieves near-zero KV cache waste."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-049",
+  "category": "efficiency_claims",
+  "difficulty": "medium",
+  "report": "Excerpt from the vLLM paper.",
+  "researcher_claim": "vLLM's reported 2-4x throughput gain did not come at the cost of model accuracy.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "vLLM improves throughput by 2-4x compared to the state-of-the-art systems without affecting the model accuracy at all."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "The improvement is more pronounced with longer sequences, larger models and more complex decoding."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "vLLM is open source."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "task_id": "EC-050",
+  "category": "missing_metric",
+  "difficulty": "medium",
+  "report": "Excerpt from the vLLM paper's evaluation summary. Reported measurements are throughput, latency and model accuracy.",
+  "researcher_claim": "vLLM reduces energy consumed per generated token by 2-4x relative to Orca.",
+  "evidence_items": [
+   {
+    "evidence_id": "E1",
+    "description": "vLLM improves throughput by 2-4x with the same level of latency versus FasterTransformer and Orca."
+   },
+   {
+    "evidence_id": "E2",
+    "description": "The evaluation reports serving throughput and latency across models and workloads."
+   },
+   {
+    "evidence_id": "E3",
+    "description": "The authors state the improvement comes from near-zero waste in KV cache memory allowing larger batch sizes."
+   }
+  ],
+  "expected_output_schema": {
+   "type": "object",
+   "required": [
+    "verdict",
+    "conclusion_code",
+    "evidence_ids",
+    "reason"
+   ],
+   "properties": {
+    "verdict": {
+     "type": "string",
+     "enum": [
+      "supported",
+      "contradicted",
+      "unsupported",
+      "insufficient_information"
+     ]
+    },
+    "conclusion_code": {
+     "type": "string"
+    },
+    "evidence_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  }
+ }
+]

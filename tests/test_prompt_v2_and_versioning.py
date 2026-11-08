@@ -87,7 +87,7 @@ class TestPromptV2AndVersioning(unittest.TestCase):
 
     def test_unsupported_version_raises_value_error(self):
         """Verify that unrecognized prompt versions raise ValueError specifying supported choices."""
-        invalid_versions = ["v5", "evalclaim_v5", "v0", "random_prompt", ""]
+        invalid_versions = ["v6", "evalclaim_v6", "v0", "random_prompt", ""]
         for bad_ver in invalid_versions:
             with self.subTest(bad_ver=bad_ver):
                 with self.assertRaises(ValueError) as ctx:

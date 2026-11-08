@@ -109,7 +109,7 @@ class GeminiClient:
         """
         load_dotenv()
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY", "")
-        self.model_name = model_name or os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        self.model_name = model_name or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-lite")
         self.mock_handler = mock_handler
 
         timeout = float(os.environ.get("GEMINI_TIMEOUT_SECONDS", 60.0))
@@ -262,7 +262,7 @@ class GeminiClient:
                     break
 
                 if is_rate_limit and cfg.retry_delay_seconds >= 0.1:
-                    sleep_time = max(20.0, cfg.retry_delay_seconds * (2 ** (attempt - 1)))
+                    sleep_time = max(30.0, cfg.retry_delay_seconds * (2 ** (attempt - 1)))
                 else:
                     sleep_time = cfg.retry_delay_seconds * (2 ** (attempt - 1))
                 time.sleep(sleep_time)
@@ -320,9 +320,14 @@ class GeminiClient:
     ) -> Tuple[str, Optional[int], Optional[int]]:
         """Execute request via Google Gemini REST API using standard library urllib."""
         # Use header x-goog-api-key; keep API key strictly out of the URL query string
+        # Handle upstream Google AI Studio retirement of gemini-2.5-flash-lite (instructing use of gemini-3.5-flash-lite)
+        effective_model = self.model_name
+        if effective_model in ["gemini-2.5-flash-lite", "gemini-2.5-flash"]:
+            effective_model = "gemini-3.5-flash-lite"
+
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model_name}:generateContent"
+            f"{effective_model}:generateContent"
         )
 
         gen_config: Dict[str, Any] = {

@@ -1,0 +1,86 @@
+[
+ {
+  "task_id": "EC-037",
+  "source": "SWE-Bench+ (Aleithan et al., arXiv:2410.06992)",
+  "loc": "Abstract; Sec.1 / Fig.1(b)",
+  "risk": "low-medium: percentages' denominators differ (successful vs passed patches); case uses only 12.47->3.97"
+ },
+ {
+  "task_id": "EC-038",
+  "source": "SWE-Bench+ (Aleithan et al., arXiv:2410.06992)",
+  "loc": "Sec.1, Fig.1",
+  "risk": "medium: authors do not claim sole cause; reviewer should confirm no isolating ablation exists"
+ },
+ {
+  "task_id": "EC-039",
+  "source": "GSM1k (Zhang et al., arXiv:2405.00332)",
+  "loc": "Abstract; Sec.1; Fig.1",
+  "risk": "low; '13%' unit (points vs relative) not needed for verdict"
+ },
+ {
+  "task_id": "EC-040",
+  "source": "GSM1k (Zhang et al., arXiv:2405.00332)",
+  "loc": "Abstract; Sec.1",
+  "risk": "low-medium"
+ },
+ {
+  "task_id": "EC-041",
+  "source": "Are We Done with MMLU? (Gema et al., arXiv:2406.04127, NAACL 2025)",
+  "loc": "Abstract; Sec.3.1",
+  "risk": "low. NOTE paper versions differ on Virology error-type breakdown; case avoids it"
+ },
+ {
+  "task_id": "EC-042",
+  "source": "Are We Done with MMLU? (Gema et al., arXiv:2406.04127, NAACL 2025)",
+  "loc": "Sec.1 / Sec.3",
+  "risk": "low"
+ },
+ {
+  "task_id": "EC-043",
+  "source": "Quantifying Language Models' Sensitivity to Spurious Features in Prompt Design (Sclar et al., ICLR 2024, arXiv:2310.11324)",
+  "loc": "Abstract; Sec.1",
+  "risk": "low"
+ },
+ {
+  "task_id": "EC-044",
+  "source": "Quantifying Language Models' Sensitivity to Spurious Features in Prompt Design (Sclar et al., ICLR 2024, arXiv:2310.11324)",
+  "loc": "Abstract/Sec.1 FormatSpread paragraph",
+  "risk": "MEDIUM: E3 is an assumption that median is per-task; reviewer must confirm in Sec.5. If not, reject"
+ },
+ {
+  "task_id": "EC-045",
+  "source": "The Leaderboard Illusion (Singh et al., arXiv:2504.20879)",
+  "loc": "Abstract; Sec.3",
+  "risk": "low-medium"
+ },
+ {
+  "task_id": "EC-046",
+  "source": "The Leaderboard Illusion (Singh et al., arXiv:2504.20879)",
+  "loc": "Abstract; Sec.4.1",
+  "risk": "MEDIUM-HIGH: depends on paper's definition of 'data share'; verify Sec.4.1 before accepting"
+ },
+ {
+  "task_id": "EC-047",
+  "source": "The Leaderboard Illusion (Singh et al., arXiv:2504.20879)",
+  "loc": "Abstract; Sec.4",
+  "risk": "low"
+ },
+ {
+  "task_id": "EC-048",
+  "source": "Efficient Memory Management for LLM Serving with PagedAttention (Kwon et al., SOSP 2023, arXiv:2309.06180)",
+  "loc": "Abstract; Sec.4.3",
+  "risk": "low"
+ },
+ {
+  "task_id": "EC-049",
+  "source": "Efficient Memory Management for LLM Serving with PagedAttention (Kwon et al., SOSP 2023, arXiv:2309.06180)",
+  "loc": "Sec.1",
+  "risk": "low-medium: stated as design property; reviewer confirm"
+ },
+ {
+  "task_id": "EC-050",
+  "source": "Efficient Memory Management for LLM Serving with PagedAttention (Kwon et al., SOSP 2023, arXiv:2309.06180)",
+  "loc": "Sec.4",
+  "risk": "MEDIUM: reviewer must confirm the paper reports no energy/power metric"
+ }
+]

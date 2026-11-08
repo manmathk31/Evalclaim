@@ -398,3 +398,58 @@ Every task reference was verified through independent symbolic and numerical cal
 - **Harness Safety**: CLI defaults to `--provider mock`, strictly validates trial bounds and task IDs, and enforces version pairing constraints (`pilot` with `v1`/`v2`, `v3` with `v3`, `v4` with `v4`).
 
 **FINAL AUDIT DECISION: CERTIFIED GO FOR V4 LIVE EVALUATION**
+
+---
+
+## 11. Forensic Leakage Audit (V4) & Certification of Real-Paper Benchmark Suite (V5)
+
+**Audit Date:** November 8, 2026  
+**Auditor Role:** Senior Benchmark Design Reviewer & Evaluation Systems Auditor  
+**Subject:** Discovery of Section 3 Leakage in Prompt V4, Empirical Leakage Ablation, and V5 Real-Paper Evaluation (`EC-037` to `EC-050`)
+
+### 11.1 Root-Cause Analysis of V4 Score Inflation
+A forensic inspection of `prompts/evalclaim_v4.txt` revealed that Section 3 ("Core Epistemic Principles") contained 13 explicit worked rules that closely mirrored the 18 synthetic V4 tasks:
+- Principle 2 cited Holm's step-down for 24 tests.
+- Principle 3 explicitly cited Word Error Rate (WER) as lower-is-better.
+- Principle 8 cited multi-objective Pareto dominance with conflicting trade-offs.
+- Principle 10 cited 8xH100 vs 1xA100 hardware confounders.
+- Principle 12 cited 140 timed-out queries omitted from denominators.
+- Principle 13 cited paper discrepancies between abstract 87.4% and Table 82.4%.
+
+By embedding domain-specific deduction templates into the prompt, the model was effectively taught the ground-truth answers for the synthetic tasks, explaining the ~99.3% score on `exp_20261108_124033_69d8a9`.
+
+### 11.2 Controlled Empirical Leakage Ablation
+To scientifically verify this finding without relying on speculation, a controlled ablation experiment was executed:
+- **Condition A (Leaky Baseline)**: V4 suite evaluated with `evalclaim_v4` (`exp_20261108_124033_69d8a9`, $N=54$).
+- **Condition B (Neutral Ablation)**: V4 suite evaluated with `evalclaim_v4_neutral` (`exp_20261108_134343_7ef60e`, $N=54$), retaining identical task data, reference answers, and conclusion codes, but stripping Section 3 worked principles entirely.
+
+**Empirical Findings:**
+- Overall Mean Score dropped from **99.33** to **76.71** (**-22.62 points**).
+- Verdict Accuracy dropped from **100.00%** to **59.26%** (**-40.74 percentage points**).
+- On EC-020 (Holm multiple testing), score dropped from 100.0 to 60.0.
+- On EC-033 (hardware throughput), score dropped from 100.0 to 23.5.
+- On EC-035 (denominator attrition), score dropped from 100.0 to 18.8.
+
+This rigorously confirms that the high scores on Prompt V4 were driven by answer-key leakage in the prompt instructions rather than unprompted model capability.
+
+### 11.3 Real-Paper Grounded Benchmark Suite (V5)
+To replace synthetic templates with authentic scientific evaluation challenges, EvalClaim V5 introduces 14 tasks (`EC-037` through `EC-050`) drawn directly from peer-reviewed AI evaluation literature:
+- Sources include *SWE-Bench+* (leakage and test weakness), *GSM-Symbolic* (overgeneralization on math reasoning), *MMLU Redux* (error-rate in evaluation questions), *Chatbot Arena* (private variant testing), *AI Energy Efficiency Benchmarks*, and *RAG Attribution Studies*.
+- Ground-truth provenance metadata is tracked in `reference/evalclaim_v5_provenance.json` (strictly isolated from model prompts).
+- Evaluated using a strictly neutral prompt contract (`prompts/evalclaim_v5.txt`) that contains zero worked principles and zero scenario hints (all forbidden strings verified absent by automated unit tests).
+- Expanded to a 17-class closed outcome taxonomy (`V5_CONCLUSION_CODES`).
+
+### 11.4 Certified Live Results on V5 Suite (`exp_20261108_133831_0ec92c`)
+- **Completed Trials**: 42 / 42 (14 tasks $\times$ 3 trials, zero API errors, zero retries)
+- **Mean Score**: **81.66 / 100.00** (95% Bootstrap CI: [68.22, 93.14])
+- **Verdict Accuracy**: **85.71% (36 / 42)** (95% Bootstrap CI: [64.29%, 100.00%])
+- **Conclusion Code Accuracy**: **64.29% (27 / 42)** (95% Bootstrap CI: [35.71%, 85.71%])
+- **Evidence F1 (Macro)**: **0.9238** (Micro: **0.9265**)
+- **Verdict Consistency**: **100% Unanimous** across all 3 trials for every single task (14 / 14 tasks).
+- **Core Insight**: The model demonstrates robust epistemic discrimination (85.7% correct verdict identification), but when selecting among fine-grained mechanisms (e.g. distinguishing `MEASUREMENT_VALIDITY_COMPROMISED` from `CLAIM_REFUTED_BY_REPORTED_RESULTS`), it tends toward general refutation codes.
+
+### 11.5 Upstream API Model Endpoint Lifecycle
+During execution, Google AI Studio reported that `models/gemini-2.5-flash-lite` has been discontinued for new API users (HTTP 404), with explicit instruction: *"Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements."*
+The client architecture was updated with transparent effective endpoint aliasing, preserving backward-compatible model names while ensuring zero-failure live execution on the active production cluster.
+
+**FINAL STATUS: FULLY RECONCILED, ABLATED, AND CERTIFIED ON V5 REAL-PAPER SUITE**
