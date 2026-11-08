@@ -7,11 +7,59 @@ are NEVER exposed to the evaluating model.
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
 DEFAULT_PROMPT_VERSION = "evalclaim_v1"
+PROMPT_VERSION_V1 = "evalclaim_v1"
+PROMPT_VERSION_V2 = "evalclaim_v2"
+
+SUPPORTED_PROMPT_VERSIONS: Dict[str, str] = {
+    "v1": PROMPT_VERSION_V1,
+    "evalclaim_v1": PROMPT_VERSION_V1,
+    "v2": PROMPT_VERSION_V2,
+    "evalclaim_v2": PROMPT_VERSION_V2,
+}
+
+# The canonical 9-member conclusion code vocabulary for EvalClaim
+V2_CONCLUSION_CODES: List[str] = [
+    "A_BETTER",
+    "B_BETTER",
+    "NO_SUPERIORITY_ESTABLISHED",
+    "CANNOT_ASSESS_SIGNIFICANCE",
+    "B_HAS_HIGHER_OBSERVED_SCORE",
+    "A_HAS_HIGHER_OBSERVED_SCORE",
+    "CANNOT_COMPARE",
+    "METRIC_NOT_REPORTED",
+    "B_HAS_HIGHER_AGGREGATE",
+]
+
+
+def normalize_prompt_version(version: str) -> str:
+    """Normalize user-supplied version strings or aliases to canonical names.
+
+    Supported aliases:
+        - 'v1', 'evalclaim_v1' -> 'evalclaim_v1'
+        - 'v2', 'evalclaim_v2' -> 'evalclaim_v2'
+
+    Raises:
+        ValueError: If the version is not recognized.
+    """
+    if not isinstance(version, str):
+        raise ValueError(
+            f"Prompt version must be a string, got {type(version).__name__}: {version}"
+        )
+    key = version.strip().lower()
+    if key in SUPPORTED_PROMPT_VERSIONS:
+        return SUPPORTED_PROMPT_VERSIONS[key]
+
+    supported_list = sorted(list(set(SUPPORTED_PROMPT_VERSIONS.keys())))
+    raise ValueError(
+        f"Unsupported prompt version: '{version}'. "
+        f"Supported versions and aliases are: {supported_list}"
+    )
 
 
 class PromptLoader:
@@ -25,9 +73,10 @@ class PromptLoader:
         self._cached_prompts: Dict[str, str] = {}
 
     def get_prompt_text(self, version: str = DEFAULT_PROMPT_VERSION) -> str:
-        """Load prompt instructions by version name."""
-        if version not in self._cached_prompts:
-            filename = f"{version}.txt"
+        """Load prompt instructions by version name or alias."""
+        canonical_version = normalize_prompt_version(version)
+        if canonical_version not in self._cached_prompts:
+            filename = f"{canonical_version}.txt"
             prompt_file = self.prompts_dir / filename
             if not prompt_file.exists():
                 raise FileNotFoundError(
@@ -36,8 +85,8 @@ class PromptLoader:
                     f"{[f.stem for f in self.prompts_dir.glob('*.txt')]}"
                 )
             with open(prompt_file, "r", encoding="utf-8") as f:
-                self._cached_prompts[version] = f.read().strip()
-        return self._cached_prompts[version]
+                self._cached_prompts[canonical_version] = f.read().strip()
+        return self._cached_prompts[canonical_version]
 
     def format_task_prompt(
         self,
@@ -52,17 +101,33 @@ class PromptLoader:
         3. Experimental report.
         4. Researcher claim.
         5. Itemized evidence items (evidence_id and description).
-        6. Expected output schema.
+        6. Expected output schema (enhanced with conclusion_code enum for v2).
 
         NEVER includes reference answers, ground truth verdicts, or grading rules.
         """
-        guidelines = self.get_prompt_text(version)
+        canonical_version = normalize_prompt_version(version)
+        guidelines = self.get_prompt_text(canonical_version)
 
         task_id = task.get("task_id", "UNKNOWN")
         report = task.get("report", "").strip()
         claim = task.get("researcher_claim", "").strip()
         evidence_items: List[Dict[str, str]] = task.get("evidence_items", [])
-        output_schema = task.get("expected_output_schema", {})
+
+        # Schema construction: v1 preserves exact raw schema; v2 injects conclusion enum
+        if canonical_version == PROMPT_VERSION_V2:
+            output_schema = copy.deepcopy(task.get("expected_output_schema", {}))
+            properties = output_schema.get("properties")
+            if isinstance(properties, dict):
+                if "conclusion_code" in properties and isinstance(properties["conclusion_code"], dict):
+                    properties["conclusion_code"]["type"] = "string"
+                    properties["conclusion_code"]["enum"] = list(V2_CONCLUSION_CODES)
+                if "numerical_checks" not in properties:
+                    properties["numerical_checks"] = {
+                        "type": "object",
+                        "description": "Optional numerical calculation checks if required by task; empty object otherwise.",
+                    }
+        else:
+            output_schema = task.get("expected_output_schema", {})
 
         # Format evidence items
         evidence_lines = []

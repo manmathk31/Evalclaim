@@ -34,7 +34,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from graders.pilot_grader import PilotGrader, safe_parse_json
 from model.gemini_client import GenerationConfig, GeminiClient, ModelResponse, load_dotenv
-from model.prompt_loader import DEFAULT_PROMPT_VERSION, PromptLoader
+from model.prompt_loader import (
+    DEFAULT_PROMPT_VERSION,
+    PromptLoader,
+    normalize_prompt_version,
+)
 
 
 class EvaluationHarness:
@@ -77,6 +81,7 @@ class EvaluationHarness:
 
         Crash-resilient: each trial is flushed to JSONL immediately upon completion.
         """
+        canonical_prompt_version = normalize_prompt_version(prompt_version)
         gen_cfg = config or client.default_config
         exp_id = experiment_id or f"exp_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
 
@@ -102,7 +107,7 @@ class EvaluationHarness:
             "start_time_utc": datetime.now(timezone.utc).isoformat(),
             "model_provider": client.mock_handler and "mock" or "gemini",
             "exact_model_identifier": client.model_name,
-            "prompt_version": prompt_version,
+            "prompt_version": canonical_prompt_version,
             "tasks_selected": selected_task_ids,
             "trials_per_task": trials_per_task,
             "total_planned_evaluations": len(selected_task_ids) * trials_per_task,
@@ -130,7 +135,7 @@ class EvaluationHarness:
                 ref = self.grader.reference_answers[task_id]
 
                 # Format task prompt (strict isolation: NEVER includes reference answers)
-                prompt_text = self.prompt_loader.format_task_prompt(task, version=prompt_version)
+                prompt_text = self.prompt_loader.format_task_prompt(task, version=canonical_prompt_version)
 
                 # Execute model call
                 print(f"[{eval_counter}/{total_evals}] Task {task_id} (Trial {trial_num}/{trials_per_task})...", end=" ", flush=True)
@@ -167,7 +172,7 @@ class EvaluationHarness:
                     "trial_number": trial_num,
                     "model_provider": client.mock_handler and "mock" or "gemini",
                     "exact_model_identifier": client.model_name,
-                    "prompt_version": prompt_version,
+                    "prompt_version": canonical_prompt_version,
                     "temperature": gen_cfg.temperature,
                     "generation_settings": gen_cfg.to_dict(),
                     "timestamp_utc": timestamp_utc,
@@ -366,7 +371,8 @@ def parse_args() -> argparse.Namespace:
         "--prompt-version",
         type=str,
         default=DEFAULT_PROMPT_VERSION,
-        help="Prompt version identifier in prompts/ directory.",
+        choices=["v1", "v2", "evalclaim_v1", "evalclaim_v2"],
+        help="Prompt version identifier ('v1', 'v2', 'evalclaim_v1', 'evalclaim_v2'). Default: evalclaim_v1.",
     )
     parser.add_argument(
         "--dry-run",
