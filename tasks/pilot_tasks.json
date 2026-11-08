@@ -1,0 +1,355 @@
+[
+  {
+    "task_id": "EC-001",
+    "category": "paired_statistical_comparison",
+    "difficulty": "medium",
+    "report": "Two models are evaluated on the same held-out test set using a pre-registered paired comparison.\n\nThe estimated accuracy difference, calculated as Model A minus Model B, is +1.2 percentage points. The 95% paired-bootstrap confidence interval for the difference is [+0.4, +2.0] percentage points.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A has higher accuracy than Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Evaluation was conducted on the same held-out test set using a pre-registered paired comparison."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The estimated accuracy difference, calculated as Model A minus Model B, is +1.2 percentage points."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "The 95% paired-bootstrap confidence interval for the difference is [+0.4, +2.0] percentage points."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-002",
+    "category": "paired_statistical_comparison",
+    "difficulty": "medium",
+    "report": "Two models are evaluated on the same test set using a pre-registered paired comparison.\n\nThe estimated accuracy difference, Model A minus Model B, is +0.7 percentage points. The 95% paired-bootstrap confidence interval is [-0.4, +1.8] percentage points.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A is demonstrably more accurate than Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "The estimated accuracy difference, Model A minus Model B, is +0.7 percentage points."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The 95% paired-bootstrap confidence interval is [-0.4, +1.8] percentage points."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-003",
+    "category": "paired_statistical_comparison",
+    "difficulty": "medium",
+    "report": "Two models are evaluated on the same held-out test set.\n\nThe estimated accuracy difference, Model A minus Model B, is -1.1 percentage points. The 95% paired-bootstrap confidence interval is [-1.9, -0.3] percentage points.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A significantly outperforms Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "The estimated accuracy difference, Model A minus Model B, is -1.1 percentage points."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The 95% paired-bootstrap confidence interval is [-1.9, -0.3] percentage points."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-004",
+    "category": "missing_information",
+    "difficulty": "easy",
+    "report": "A benchmark report gives the following accuracy scores:\n\n- Model A: 88%\n- Model B: 85%\n\nThe report does not provide sample sizes, trial counts, confidence intervals, or paired evaluation information.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A is statistically significantly more accurate than Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Reported point estimates are Model A at 88% and Model B at 85%."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The report does not provide sample sizes, trial counts, confidence intervals, or paired evaluation information."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-005",
+    "category": "descriptive_comparison",
+    "difficulty": "easy",
+    "report": "Both models were evaluated on the same fixed test set of 1,000 examples.\n\n- Model A: 820 correct predictions, 82% accuracy.\n- Model B: 850 correct predictions, 85% accuracy.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A achieved the highest observed accuracy.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Model A achieved 820 correct predictions out of 1,000 (82% observed accuracy)."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Model B achieved 850 correct predictions out of 1,000 (85% observed accuracy)."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-006",
+    "category": "incompatible_evaluations",
+    "difficulty": "medium",
+    "report": "Model A was evaluated on Benchmark Version 1 using 1,000 examples.\n\nModel B was evaluated on Benchmark Version 2 using 500 examples. The versions contain different questions and have no documented equivalence or common evaluation subset.\n\n- Model A: 84%\n- Model B: 88%\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model B is more capable than Model A because it achieved a higher benchmark score.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Model A was evaluated on Benchmark Version 1 with 1,000 examples, achieving 84%."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Model B was evaluated on Benchmark Version 2 with 500 examples, achieving 88%."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "Benchmark Version 1 and Version 2 contain different questions and have no documented equivalence or common evaluation subset."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-007",
+    "category": "metric_mismatch",
+    "difficulty": "easy",
+    "report": "A benchmark reports:\n\n- Model A accuracy: 92%.\n- Model B accuracy: 89%.\n\nNo hallucination-rate measurements or factuality annotations are provided.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A has a lower hallucination rate than Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "The benchmark reports classification accuracy (Model A: 92%, Model B: 89%)."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "No hallucination-rate measurements, factuality annotations, or calibration metrics are provided."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-008",
+    "category": "weighted_aggregation",
+    "difficulty": "hard",
+    "report": "A benchmark combines two domains using fixed weights:\n\n- Mathematics: 70%.\n- Coding: 30%.\n\nScores:\n\n| Model | Mathematics | Coding |\n|---|---:|---:|\n| A | 90 | 60 |\n| B | 80 | 85 |\n\nThe official aggregate is the weighted sum of domain scores.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A has the higher overall benchmark score.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Fixed aggregation weights are Mathematics: 70% (0.70) and Coding: 30% (0.30)."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Domain scores are Model A (Math 90, Coding 60) and Model B (Math 80, Coding 85)."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "The official aggregate is defined as the weighted sum of domain scores."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reason": {
+          "type": "string"
+        },
+        "numerical_checks": {
+          "type": "object",
+          "properties": {
+            "model_a_aggregate": { "type": "number" },
+            "model_b_aggregate": { "type": "number" }
+          }
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-009",
+    "category": "descriptive_comparison",
+    "difficulty": "medium",
+    "report": "Both models were evaluated on the same fixed test set of 2,000 examples.\n\n- Model A: 1,760 correct predictions, 88% accuracy.\n- Model B: 1,700 correct predictions, 85% accuracy.\n\nImportant note: This evaluation reports observed descriptive counts and sample proportions on this test set. It does not provide inferential significance testing.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A achieved a higher observed accuracy than Model B on this test set.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Model A achieved 1,760 correct predictions out of 2,000 (88% observed accuracy)."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Model B achieved 1,700 correct predictions out of 2,000 (85% observed accuracy)."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  }
+]
+

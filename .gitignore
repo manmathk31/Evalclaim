@@ -1,0 +1,30 @@
+# Environment variables and credentials
+.env
+*.env
+.env.local
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Experiment outputs and transcripts
+results/*.jsonl
+results/*.json
+results/*.md
+!results/.gitkeep
+transcripts/*.jsonl
+!transcripts/.gitkeep
+
+# IDE and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

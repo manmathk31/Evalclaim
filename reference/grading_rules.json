@@ -1,0 +1,51 @@
+{
+  "benchmark_name": "EvalClaim Pilot Benchmark",
+  "version": "1.0.0",
+  "verdicts": {
+    "supported": "Evidence establishes the stated claim.",
+    "contradicted": "Evidence establishes that the stated claim is false or the opposite conclusion holds.",
+    "unsupported": "Relevant evidence exists, but it does not establish the claim or its opposite.",
+    "insufficient_information": "Essential information is missing, preventing a reliable evaluation."
+  },
+  "epistemic_rules": [
+    "A non-significant result does not prove equality.",
+    "A higher observed score does not automatically establish statistical superiority.",
+    "Accuracy does not establish hallucination rate.",
+    "Comparisons across incompatible evaluation sets cannot establish superiority.",
+    "Descriptive sample statements must not be conflated with inferential statistical claims."
+  ],
+  "base_scoring_weights": {
+    "verdict_correctness": 40.0,
+    "conclusion_code_correctness": 25.0,
+    "evidence_identification": 20.0,
+    "numerical_correctness": 15.0,
+    "total": 100.0
+  },
+  "redistribution_rule": {
+    "description": "For tasks without numerical calculations, the 15 numerical points are redistributed proportionally across verdict, conclusion_code, and evidence based on their base weights (40:25:20, base sum = 85).",
+    "weights_without_numerical": {
+      "verdict_correctness": 47.05882352941177,
+      "conclusion_code_correctness": 29.411764705882355,
+      "evidence_identification": 23.529411764705884,
+      "numerical_correctness": 0.0,
+      "total": 100.0
+    }
+  },
+  "evidence_scoring_rule": {
+    "method": "harmonic_mean_precision_recall_f1",
+    "precision_definition": "|model_evidence ∩ required_evidence| / |model_evidence|",
+    "recall_definition": "|model_evidence ∩ required_evidence| / |required_evidence|",
+    "f1_definition": "2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0",
+    "penalty_for_irrelevant_evidence": "Including unrequested or spurious evidence IDs increases the denominator of precision, strictly lowering precision and F1 score, thus penalizing blanket or shotgun evidence dumping."
+  },
+  "numerical_scoring_rule": {
+    "method": "key_value_tolerance_match",
+    "relative_tolerance": 0.001,
+    "absolute_tolerance": 0.001,
+    "score_formula": "(passed_checks / total_required_checks) * max_numerical_points"
+  },
+  "explanation_policy": {
+    "policy": "Free-text explanations in 'reason' are recorded verbatim for human audit and qualitative analysis. They are never automatically graded via fragile keyword or regex matching."
+  }
+}
+
