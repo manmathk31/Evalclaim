@@ -74,7 +74,7 @@ class EvaluationHarness:
         client: GeminiClient,
         task_ids: Optional[Sequence[str]] = None,
         trials_per_task: int = 1,
-        benchmark_version: str = "v3",
+        benchmark_version: str = "v4",
         prompt_version: str = DEFAULT_PROMPT_VERSION,
         config: Optional[GenerationConfig] = None,
         experiment_id: Optional[str] = None,
@@ -391,9 +391,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--benchmark-version",
         type=str,
-        default="v3",
-        choices=["pilot", "v3"],
-        help="Benchmark suite version ('pilot' for 9-task baseline, 'v3' for 18-task expanded suite).",
+        default="v4",
+        choices=["pilot", "v3", "v4"],
+        help="Benchmark suite version ('pilot' for 9-task baseline, 'v3' for 18-task expanded suite, 'v4' for 18-task evolution suite).",
     )
     parser.add_argument(
         "--tasks",
@@ -435,8 +435,8 @@ def parse_args() -> argparse.Namespace:
         "--prompt-version",
         type=str,
         default=None,
-        choices=["v1", "v2", "v3", "evalclaim_v1", "evalclaim_v2", "evalclaim_v3"],
-        help="Prompt contract version. Defaults dynamically to 'v3' for benchmark v3, and 'v2' for pilot.",
+        choices=["v1", "v2", "v3", "v4", "evalclaim_v1", "evalclaim_v2", "evalclaim_v3", "evalclaim_v4"],
+        help="Prompt contract version. Defaults dynamically to 'v4' for benchmark v4, 'v3' for benchmark v3, and 'v2' for pilot.",
     )
     parser.add_argument(
         "--min-request-interval",
@@ -462,7 +462,11 @@ def main() -> None:
         sys.exit(1)
 
     # Resolve benchmark dataset paths and default prompt version
-    if args.benchmark_version == "v3":
+    if args.benchmark_version == "v4":
+        tasks_path = PROJECT_ROOT / "tasks" / "evalclaim_v4_tasks.json"
+        reference_path = PROJECT_ROOT / "reference" / "evalclaim_v4_answers.json"
+        default_prompt = "evalclaim_v4"
+    elif args.benchmark_version == "v3":
         tasks_path = PROJECT_ROOT / "tasks" / "evalclaim_v3_tasks.json"
         reference_path = PROJECT_ROOT / "reference" / "evalclaim_v3_answers.json"
         default_prompt = "evalclaim_v3"
@@ -481,18 +485,22 @@ def main() -> None:
         resolved_prompt = normalize_prompt_version(args.prompt_version)
 
     # Incompatibility checks between benchmark suite and prompt version
-    if args.benchmark_version == "pilot" and resolved_prompt == "evalclaim_v3":
+    if args.benchmark_version == "pilot" and resolved_prompt in ["evalclaim_v3", "evalclaim_v4"]:
         sys.stderr.write(
-            "ERROR: Incompatible configuration: benchmark 'pilot' (9 tasks) cannot be paired with "
-            "prompt 'evalclaim_v3' (which uses the 9-class v3 outcome taxonomy). "
-            "Use prompt 'v2' or 'v1' for pilot.\n"
+            f"ERROR: Incompatible configuration: benchmark 'pilot' (9 tasks) cannot be paired with "
+            f"prompt '{resolved_prompt}'. Use prompt 'v2' or 'v1' for pilot.\n"
         )
         sys.exit(1)
-    if args.benchmark_version == "v3" and resolved_prompt in ["evalclaim_v1", "evalclaim_v2"]:
+    if args.benchmark_version == "v3" and resolved_prompt != "evalclaim_v3":
         sys.stderr.write(
             f"ERROR: Incompatible configuration: expanded benchmark 'v3' (18 tasks) cannot be paired with "
-            f"legacy prompt '{resolved_prompt}' (which lacks the 9-class outcome taxonomy). "
-            f"Use prompt 'v3' for benchmark v3.\n"
+            f"prompt '{resolved_prompt}'. Use prompt 'v3' for benchmark v3.\n"
+        )
+        sys.exit(1)
+    if args.benchmark_version == "v4" and resolved_prompt != "evalclaim_v4":
+        sys.stderr.write(
+            f"ERROR: Incompatible configuration: evolution benchmark 'v4' (18 tasks) cannot be paired with "
+            f"prompt '{resolved_prompt}'. Use prompt 'v4' for benchmark v4.\n"
         )
         sys.exit(1)
 
@@ -555,7 +563,10 @@ def main() -> None:
 
     if is_mock:
         print(">>> MOCK RUN: Using synthetic mock provider (Zero network/API calls) <<<")
-        mock_conclusion = "MODEL_A_STATISTICALLY_SUPERIOR" if resolved_prompt == "evalclaim_v3" else "A_BETTER"
+        if resolved_prompt in ["evalclaim_v3", "evalclaim_v4"]:
+            mock_conclusion = "MODEL_A_STATISTICALLY_SUPERIOR"
+        else:
+            mock_conclusion = "A_BETTER"
 
         def mock_dry_run_handler(prompt: str, config: GenerationConfig) -> ModelResponse:
             mock_payload = {

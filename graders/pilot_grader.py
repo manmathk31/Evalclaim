@@ -32,7 +32,7 @@ VALID_VERDICTS: Set[str] = {
     "insufficient_information",
 }
 
-# Recognized benchmark conclusion codes (Pilot v1/v2 and Expanded v3)
+# Recognized benchmark conclusion codes (Pilot v1/v2, Expanded v3, and Evolution v4)
 VALID_CONCLUSION_CODES: Set[str] = {
     # Pilot v1 / v2 vocabulary
     "A_BETTER",
@@ -53,6 +53,27 @@ VALID_CONCLUSION_CODES: Set[str] = {
     "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
     "CLAIMED_METRIC_NOT_REPORTED",
     "NO_PARETO_DOMINANCE",
+    # Evolution v4 additions
+    "STATISTICAL_EQUIVALENCE_NOT_ESTABLISHED",
+    "CLAIMED_PROTOCOL_NOT_MET",
+    "CAUSAL_ATTRIBUTION_NOT_ESTABLISHED",
+    "INTERNAL_RESULTS_INCONSISTENT",
+}
+
+V4_CONCLUSION_CODES: Set[str] = {
+    "MODEL_A_STATISTICALLY_SUPERIOR",
+    "MODEL_B_STATISTICALLY_SUPERIOR",
+    "NO_SUPERIORITY_ESTABLISHED",
+    "STATISTICAL_EQUIVALENCE_ESTABLISHED",
+    "STATISTICAL_EQUIVALENCE_NOT_ESTABLISHED",
+    "MODEL_A_HIGHER_OBSERVED_PERFORMANCE",
+    "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "CLAIMED_METRIC_NOT_REPORTED",
+    "NO_PARETO_DOMINANCE",
+    "CLAIMED_PROTOCOL_NOT_MET",
+    "CAUSAL_ATTRIBUTION_NOT_ESTABLISHED",
+    "INTERNAL_RESULTS_INCONSISTENT",
 }
 
 # Base scoring weights
@@ -94,6 +115,7 @@ class EvidenceBreakdown:
     precision: float
     recall: float
     f1_score: float
+    acceptable_context: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -203,19 +225,29 @@ def evaluate_evidence(
     model_evidence_raw: Any,
     required_evidence_raw: List[str],
     max_evidence_points: float,
+    acceptable_context_raw: Optional[List[str]] = None,
 ) -> EvidenceBreakdown:
     """Evaluate evidence IDs using a transparent set-based F1 metric.
 
-    Precision = |Model ∩ Required| / |Model|
-    Recall = |Model ∩ Required| / |Required|
+    Precision = True Positives / (True Positives + False Positives)
+    Recall = True Positives / (True Positives + False Negatives)
     F1 = 2 * Precision * Recall / (Precision + Recall)
 
-    Penalty for irrelevant evidence:
-    Including extra, unrequested, or shotgun evidence IDs expands |Model|, reducing
-    precision and directly decreasing the F1 score.
+    True Positives (TP): Selected evidence IDs present in required_evidence_raw.
+    False Negatives (FN): Required evidence IDs omitted by the model.
+    False Positives (FP): Selected evidence IDs that are NEITHER in required_evidence_raw
+                          NOR in acceptable_context_raw.
+
+    Context handling:
+    Relevant contextual evidence (acceptable_context_raw) selected by the model does NOT
+    incur a false-positive precision penalty.
+    Shotgun, irrelevant, or distractor evidence IDs are treated as false positives,
+    reducing precision and decreasing F1.
     """
     required_ids: List[str] = [str(e).strip().upper() for e in required_evidence_raw]
     required_set: Set[str] = set(required_ids)
+    acceptable_ids: List[str] = [str(e).strip().upper() for e in (acceptable_context_raw or [])]
+    acceptable_set: Set[str] = set(acceptable_ids)
 
     # Handle model evidence format
     model_ids: List[str] = []
@@ -230,7 +262,11 @@ def evaluate_evidence(
 
     matched_set = model_set & required_set
     missing_set = required_set - model_set
-    spurious_set = model_set - required_set
+    spurious_set = model_set - (required_set | acceptable_set)
+
+    tp = len(matched_set)
+    fp = len(spurious_set)
+    fn = len(missing_set)
 
     # Precision, Recall, F1
     if not required_set and not model_set:
@@ -238,8 +274,10 @@ def evaluate_evidence(
         recall = 1.0
         f1 = 1.0
     else:
-        precision = len(matched_set) / len(model_set) if model_set else 0.0
-        recall = len(matched_set) / len(required_set) if required_set else 1.0
+        denom_p = tp + fp
+        precision = tp / denom_p if denom_p > 0 else 0.0
+        denom_r = tp + fn
+        recall = tp / denom_r if denom_r > 0 else 1.0
         if precision + recall > 0.0:
             f1 = (2.0 * precision * recall) / (precision + recall)
         else:
@@ -258,6 +296,7 @@ def evaluate_evidence(
         precision=round(precision, 4),
         recall=round(recall, 4),
         f1_score=round(f1, 4),
+        acceptable_context=sorted(list(acceptable_set)),
     )
 
 
@@ -451,6 +490,7 @@ class PilotGrader:
         expected_verdict = str(reference_answer.get("expected_verdict", "")).strip().lower()
         expected_conclusion = str(reference_answer.get("expected_conclusion_code", "")).strip().upper()
         required_evidence = reference_answer.get("required_evidence_ids", [])
+        acceptable_context = reference_answer.get("acceptable_context_ids", [])
         expected_checks = reference_answer.get("numerical_checks")
         has_numerical = bool(expected_checks and isinstance(expected_checks, dict))
 
@@ -468,7 +508,7 @@ class PilotGrader:
             empty_breakdown = ScoreBreakdown(
                 verdict=VerdictBreakdown(0.0, round(v_max, 4), None, expected_verdict, False),
                 conclusion_code=ConclusionBreakdown(0.0, round(c_max, 4), None, expected_conclusion, False),
-                evidence=EvidenceBreakdown(0.0, round(e_max, 4), [], required_evidence, [], required_evidence, [], 0.0, 0.0, 0.0),
+                evidence=EvidenceBreakdown(0.0, round(e_max, 4), [], required_evidence, [], required_evidence, [], 0.0, 0.0, 0.0, acceptable_context),
                 numerical=NumericalBreakdown(0.0, round(n_max, 4), "failed" if has_numerical else "not_applicable", 0, len(expected_checks) if expected_checks else 0, {}),
             )
             return GradingResult(
@@ -525,6 +565,7 @@ class PilotGrader:
             model_evidence_raw=parsed_data.get("evidence_ids"),
             required_evidence_raw=required_evidence,
             max_evidence_points=e_max,
+            acceptable_context_raw=acceptable_context,
         )
 
         # Step 6: Numerical calculations (15 pts base / 0 if not applicable)

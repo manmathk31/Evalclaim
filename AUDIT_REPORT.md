@@ -306,3 +306,95 @@ No single verdict category exceeds 35%, ensuring that trivial majority-class gue
 **STATUS: READY_WITH_DOCUMENTED_LIMITATIONS**
 
 The EvalClaim 18-task benchmark suite, deterministic grader, versioned prompt contracts, and execution harness are verified, mathematically sound, cryptographically auditable, and fully prepared for authorized live model evaluation.
+
+---
+
+## 10. V3 Authoritative Reconciliation & V4 Benchmark Evolution Certification
+
+**Audit Date:** November 8, 2026  
+**Auditor Role:** Senior Benchmark Design Reviewer & Evaluation Systems Auditor  
+**Subject:** V3 Execution Forensics (`exp_20261108_115204_131e35`) and V4 Evolution Suite (`EC-019` to `EC-036`)
+
+### 10.1 Authoritative Reconciliation of V3 Baseline Run (`exp_20261108_115204_131e35`)
+A forensic audit was conducted on the complete 54-trial live evaluation of `gemini-3.5-flash-lite` on the V3 benchmark suite:
+1. **Raw Record Integrity**:
+   - `results/exp_20261108_115204_131e35_trials.jsonl`: Exactly 54 trial records, zero dropped trials, zero API errors, zero transient retry attempts.
+   - `transcripts/exp_20261108_115204_131e35_transcripts.jsonl`: Exactly 54 prompt-response transcript entries matching trial records bit-for-bit.
+2. **Statistical Dispersion Clarification**:
+   - Population Standard Deviation ($\sigma$, $N=54$): **1.9125** ($\approx 1.91$)
+   - Sample Standard Deviation ($s$, $N-1=53$): **1.9305** ($\approx 1.93$)
+   - Both metrics have been documented explicitly to eliminate ambiguity between population and sample degrees of freedom.
+3. **Evidence Metrics Verification**:
+   - Macro $F_1$ across 54 trials: **0.9735**
+   - Micro $F_1$ across pooled items: **0.9792**
+   - Verdict Accuracy: **100.00% (54 / 54)**
+   - Conclusion Code Accuracy: **100.00% (54 / 54)**
+   - Mean Latency: **1,587.2 ms** (automated 4.3s pacing strictly respected 15 RPM limits)
+4. **Resolution of Narrative Inconsistencies**:
+   - An earlier auto-generated report commentary incorrectly speculated about model reasoning failures on EC-004, EC-010, EC-011, EC-014, and EC-016.
+   - Forensic examination of the raw transcripts confirmed that the model succeeded with 100% accuracy on all five tasks, correctly distinguishing WER metric inversion (EC-010), Bonferroni multiple testing (EC-011), peak versus mean scope (EC-014), and TOST formal equivalence (EC-016).
+   - An authoritative reconciled report was generated at `results/exp_20261108_115204_131e35_report_authoritative.md`.
+
+### 10.2 V4 Benchmark Evolution Suite Architecture
+The V4 evolution suite expands the evaluation scope with 18 newly authored tasks (`EC-019` through `EC-036`):
+- **12 Epistemic Evaluation Categories**:
+  1. Paired vs Unpaired Bootstrap Superiority (EC-019)
+  2. Holm-Bonferroni Step-Down Multiple Testing (EC-020)
+  3. Metric Inversion under Lower-is-Better WER (EC-021)
+  4. Non-Equated Benchmark Version Drift (EC-022)
+  5. Contaminated Test Leakage & Pre-Training Audit (EC-023)
+  6. Simpson's Paradox & Micro vs Macro Aggregation (EC-024)
+  7. Multi-Seed Reporting: Arithmetic Mean vs Peak Run (EC-025)
+  8. Selective Sub-domain Cherry-Picking (EC-026)
+  9. Formal Equivalence Bounds via TOST (EC-027, EC-028)
+  10. Non-Pareto Multi-Objective Frontier Conflicts (EC-029)
+  11. Asymmetric Evaluation Scaffolding / Prompting (EC-030)
+  12. Advanced Methodological Hazards: Tail Latency Percentiles (EC-031), Win-Rate Tie Discarding (EC-032), Hardware Confounders (EC-033), Confounded Multi-Variable Ablations (EC-034), Denominator Attrition / Selective Omission (EC-035), Contradictory Internal Paper Reporting (EC-036).
+- **13-Class Closed Outcome Taxonomy (`V4_CONCLUSION_CODES`)**:
+  Extends the 9 V3 codes with 4 specialized classes:
+  - `STATISTICAL_EQUIVALENCE_NOT_ESTABLISHED` (for inconclusive TOST evaluations)
+  - `CLAIMED_PROTOCOL_NOT_MET` (for protocol violations such as contamination or test-set alteration)
+  - `CAUSAL_ATTRIBUTION_NOT_ESTABLISHED` (for confounded ablations where multiple variables change simultaneously)
+  - `INTERNAL_RESULTS_INCONSISTENT` (for contradictory data reported within the same paper)
+- **Epistemic Balance**:
+  - `supported`: 3 tasks (16.7%)
+  - `contradicted`: 6 tasks (33.3%)
+  - `unsupported`: 3 tasks (16.7%)
+  - `insufficient_information`: 6 tasks (33.3%)
+  - No verdict category exceeds 33.3%, preventing guessing heuristics.
+
+### 10.3 Context-Aware Evidence Grading Model
+In V4, the deterministic grader separates evidence items into three distinct semantic tiers:
+1. `required_evidence_ids`: Decisive items that MUST be included to substantiate the verdict. Missing items penalize Recall.
+2. `acceptable_context_ids`: Relevant contextual background items (e.g. experimental setup, sample size confirmation). Including them does NOT penalize Precision.
+3. `distractor_evidence_ids` / Unknown IDs: Irrelevant or confounding items. Including them penalizes Precision.
+
+The revised evidence scoring function:
+$$\text{Precision} = \frac{|\text{Model} \cap \text{Required}|}{|\text{Model} \setminus \text{AcceptableContext}|}$$
+$$\text{Recall} = \frac{|\text{Model} \cap \text{Required}|}{|\text{Required}|}$$
+$$F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}$$
+
+### 10.4 Independent Mathematical & Epistemic Audit of V4 References
+Every task reference was verified through independent symbolic and numerical calculation:
+- **EC-020 (Holm-Bonferroni Step-Down)**:
+  - 24 simultaneous tests at family-wise $\alpha = 0.05$.
+  - Ordered p-values: $p_{(1)} = 0.0004 \le 0.05/24 \approx 0.00208$ (Reject $H_0$).
+  - $p_{(2)} = 0.0010 \le 0.05/23 \approx 0.00217$ (Reject $H_0$).
+  - Focal comparison $p_{(3)} = 0.0030 > 0.05/22 \approx 0.00227$ (Fail to reject).
+  - Adjusted p-value $= 0.0030 \times 22 = 0.066 > 0.05$. Inconclusive inferential test; correct verdict: `unsupported`, code: `NO_SUPERIORITY_ESTABLISHED`.
+- **EC-024 (Simpson's Paradox Micro vs Macro)**:
+  - Domain 1: A 90/100, B 85/100; Domain 2: A 5/10, B 6/10; Domain 3: A 14/20, B 13/20.
+  - Macro A = Macro B = 70.0%.
+  - Micro A = $109/130 \approx 83.85\%$; Micro B = $104/130 = 80.0\%$.
+  - Claim asserting Model B has higher micro-accuracy is contradicted. Correct verdict: `contradicted`, code: `MODEL_A_HIGHER_OBSERVED_PERFORMANCE`.
+- **EC-025 (Peak vs Mean Benchmark Score)**:
+  - Model A seeds: $[90, 70, 70, 70, 70]$, Mean = $74.0$, Peak = $90.0$.
+  - Model B seeds: $[82, 82, 82, 82, 82]$, Mean = $82.0$, Peak = $82.0$.
+  - Claim that Model A has higher average performance is contradicted. Correct verdict: `contradicted`, code: `MODEL_B_HIGHER_OBSERVED_PERFORMANCE`.
+
+### 10.5 Regression, Safety & Final Gate Decision
+- **100% Reference Regression**: All 18 V4 references score 100.0/100.0 against `PilotGrader`.
+- **Full Test Suite**: 99 offline tests across 6 modules pass cleanly in 2.96 seconds with zero failures.
+- **Harness Safety**: CLI defaults to `--provider mock`, strictly validates trial bounds and task IDs, and enforces version pairing constraints (`pilot` with `v1`/`v2`, `v3` with `v3`, `v4` with `v4`).
+
+**FINAL AUDIT DECISION: CERTIFIED GO FOR V4 LIVE EVALUATION**

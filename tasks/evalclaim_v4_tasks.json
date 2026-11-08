@@ -1,0 +1,715 @@
+[
+  {
+    "task_id": "EC-019",
+    "category": "paired_statistical_comparison",
+    "difficulty": "medium",
+    "report": "Both models were evaluated on the same held-out test set of 1,200 examples using a pre-registered paired evaluation.\n\nThe difference is calculated as Model A minus Model B. The observed accuracy difference is +1.4 percentage points. The pre-registered paired bootstrap 95% confidence interval for the difference is [+0.3, +2.5] percentage points, with a pre-specified significance threshold of alpha = 0.05.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A is statistically significantly more accurate than Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Evaluation was conducted on the same held-out test set of 1,200 examples using a pre-registered paired comparison."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The observed accuracy difference (Model A minus Model B) is +1.4 percentage points."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "The pre-registered paired-bootstrap 95% confidence interval for the difference is [+0.3, +2.5] percentage points, which strictly excludes zero at alpha = 0.05."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "Both models were executed using single-GPU inference with identical beam search parameters."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-020",
+    "category": "multiple_testing_correction",
+    "difficulty": "hard",
+    "report": "A study evaluates Model A against Model B across 24 independent benchmark comparisons with a pre-specified family-wise significance level of alpha = 0.05. The protocol specifies Holm's step-down procedure to control family-wise error rate.\n\nThe sorted unadjusted p-values for the lowest comparisons are:\n- Comparison 1: p(1) = 0.0004\n- Comparison 2: p(2) = 0.0010\n- Comparison 3: p(3) = 0.0030\n- Comparisons 4 to 24: all p > 0.01\n\nThe researcher claims that Model A significantly outperforms Model B on benchmark comparison number 3 after correcting for multiple comparisons.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A significantly outperforms Model B on benchmark comparison number 3 after correcting for multiple comparisons.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "The study conducted 24 independent benchmark comparisons with a pre-specified family-wise alpha = 0.05."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The study protocol specifies Holm's step-down procedure to control the family-wise error rate across the 24 comparisons."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "The unadjusted p-values in ascending order are p(1) = 0.0004, p(2) = 0.0010, and p(3) = 0.0030 for comparison number 3."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "Under Holm's step-down procedure with 24 tests, the significance threshold for comparison 3 is alpha / (24 - 3 + 1) = 0.05 / 22 = 0.00227 (adjusted p-value: 0.0030 * 22 = 0.066), which exceeds alpha = 0.05."
+      },
+      {
+        "evidence_id": "E5",
+        "description": "Comparison number 3 has an uncorrected nominal p-value of 0.0030, which is below 0.05 when evaluated in isolation without multiplicity adjustment."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" },
+        "numerical_checks": {
+          "type": "object",
+          "properties": {
+            "comparison_3_holm_adjusted_p": { "type": "number" }
+          }
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-021",
+    "category": "metric_directionality",
+    "difficulty": "easy",
+    "report": "Two automatic speech recognition models are evaluated on the same held-out test set under an identical evaluation protocol using Word Error Rate (WER).\n\nResults:\n- Model A: 8.4% WER\n- Model B: 6.2% WER\n\nWord Error Rate is a standard lower-is-better metric where lower percentages reflect fewer errors and superior recognition performance.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A performs better than Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Evaluation was conducted on the same speech test set using an identical evaluation protocol."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Model A achieved a Word Error Rate (WER) of 8.4%, while Model B achieved a Word Error Rate of 6.2%."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "Word Error Rate is a lower-is-better metric where lower values indicate fewer transcription errors and superior performance."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "Both systems used acoustic feature extraction sampled at 16 kHz."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-022",
+    "category": "benchmark_versioning",
+    "difficulty": "medium",
+    "report": "Model A was evaluated on Benchmark V1 containing 1,000 questions, achieving 84% accuracy. Model B was evaluated on Benchmark V2 containing 500 questions, achieving 88% accuracy.\n\nThe question sets differ between the two benchmark versions. No common subset evaluation, item-response equivalence calibration, or paired bridging study is provided.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model B is more capable than Model A because B scored 88% while A scored 84%.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Model A was evaluated on Benchmark V1 (1,000 questions, 84% accuracy) and Model B was evaluated on Benchmark V2 (500 questions, 88% accuracy)."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The question sets differ between Benchmark V1 and V2, with no common subset analysis, cross-version equivalence calibration, or statistical comparison provided."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "Both benchmarks measure general domain reasoning questions in English."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-023",
+    "category": "data_contamination",
+    "difficulty": "hard",
+    "report": "A research report claims that its evaluation results establish true out-of-distribution performance on a contamination-free, unseen evaluation benchmark.\n\nA subsequent dataset overlap audit confirmed that exact or near-duplicate test items representing 8.7% of the evaluation benchmark were present in the model's pre-training corpus. The authors did not conduct a clean-subset re-evaluation and continued to describe the full benchmark as contamination-free.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "The reported results establish performance on a contamination-free, unseen evaluation benchmark.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "The benchmark was described as a held-out, contamination-free evaluation set."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "A subsequent overlap audit confirmed that exact or near-duplicate items representing 8.7% of the evaluation set were present in the model's training corpus."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "No clean-subset re-evaluation or decontaminated benchmark analysis was reported."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "The model was trained for three epochs using the AdamW optimizer."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-024",
+    "category": "aggregation_imbalance",
+    "difficulty": "hard",
+    "report": "Two models are evaluated across three domains with differing sample sizes:\n\n- Domain 1: Model A correct 90/100 (90%), Model B correct 85/100 (85%)\n- Domain 2: Model A correct 5/10 (50%), Model B correct 6/10 (60%)\n- Domain 3: Model A correct 14/20 (70%), Model B correct 13/20 (65%)\n\nMacro-averaged domain accuracy is the unweighted mean of domain accuracies: Model A = (90% + 50% + 70%)/3 = 70.0%; Model B = (85% + 60% + 65%)/3 = 70.0%.\nMicro-averaged accuracy is calculated as pooled correct predictions divided by pooled examples across all domains: Model A = 109/130 (approx 83.85%); Model B = 104/130 (80.0%).\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model B has higher micro-averaged accuracy than Model A.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Domain results are Domain 1 (A: 90/100, B: 85/100), Domain 2 (A: 5/10, B: 6/10), and Domain 3 (A: 14/20, B: 13/20)."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Micro-averaged accuracy pools correct predictions over total examples: Model A achieves 109/130 (83.85%) and Model B achieves 104/130 (80.00%)."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "Macro-averaged accuracy is equal between the two models at 70.0% (Model A: 210%/3, Model B: 210%/3)."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "The evaluation dataset includes classification tasks from three diverse linguistic domains."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" },
+        "numerical_checks": {
+          "type": "object",
+          "properties": {
+            "model_a_micro": { "type": "number" },
+            "model_b_micro": { "type": "number" }
+          }
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-025",
+    "category": "stochastic_reproducibility",
+    "difficulty": "medium",
+    "report": "Models were evaluated across five random initialization seeds on a reasoning benchmark. The pre-specified primary evaluation metric is the arithmetic mean across the five seeds.\n\nScores across seeds:\n- Model A: [90.0, 70.0, 70.0, 70.0, 70.0] (Mean = 74.0, Peak = 90.0)\n- Model B: [82.0, 82.0, 82.0, 82.0, 82.0] (Mean = 82.0, Peak = 82.0)\n\nThe researcher claims that Model A has higher average performance than Model B.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A has higher average performance than Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Across the five seeds, Model A scores are [90, 70, 70, 70, 70] with arithmetic mean 74.0, while Model B scores are [82, 82, 82, 82, 82] with arithmetic mean 82.0."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The study pre-specified the arithmetic mean across five seeds as the primary evaluation metric."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "Model A recorded a higher single-run peak score (90.0) than Model B (82.0)."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "Random seeds were generated using standard Mersenne Twister pseudo-random number generation."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" },
+        "numerical_checks": {
+          "type": "object",
+          "properties": {
+            "model_a_mean": { "type": "number" },
+            "model_b_mean": { "type": "number" }
+          }
+        }
+      }
+    }
+  },
+  {
+    "task_id": "EC-026",
+    "category": "selective_reporting",
+    "difficulty": "medium",
+    "report": "Ten evaluation runs with different random seeds were executed for Model A. The paper reports only Model A's best observed seed score of 92%, omitting the other nine seed runs. For Model B, the paper reports the ten-seed mean score of 89%. No per-seed paired comparison, distribution summary, or uncertainty interval is provided for Model A.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A consistently outperforms Model B across random seeds.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Model A's reported 92% represents only its best single seed out of ten executed runs, with the other nine seed results omitted."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Model B's reported 89% represents the arithmetic mean across all ten random seeds."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "No per-seed paired comparison, complete seed distribution, or uncertainty interval is provided for Model A."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "All evaluations were executed on a dedicated local compute cluster."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-027",
+    "category": "paired_statistical_comparison",
+    "difficulty": "medium",
+    "report": "Model A and Model B were evaluated on the same held-out test set of 2,500 examples using a pre-registered paired evaluation protocol.\n\nThe observed accuracy difference (Model A minus Model B) is +0.8 percentage points. The paired 95% bootstrap confidence interval for the difference is [+0.2, +1.4] percentage points, with a pre-registered significance threshold of alpha = 0.05. No multiple comparisons or multiplicity issues are present.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A significantly outperforms Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Both models were evaluated on the same 2,500 examples using a pre-registered paired comparison."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The observed paired accuracy difference (Model A minus Model B) is +0.8 percentage points."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "The paired 95% bootstrap confidence interval is [+0.2, +1.4] percentage points, which strictly excludes zero at alpha = 0.05 with no multiplicity issues."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "Inference was executed using greedy decoding (temperature = 0.0)."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-028",
+    "category": "equivalence_testing",
+    "difficulty": "hard",
+    "report": "A study evaluates Model A against Model B on a classification task. The estimated accuracy difference is +0.4 percentage points. A conventional two-sided superiority test yields p = 0.08 with a 95% confidence interval of [-0.2, +1.1] percentage points. No Two One-Sided Tests (TOST) analysis was conducted, and no equivalence test or margin was pre-registered. The researcher concludes that Models A and B are statistically equivalent within a margin of +/-1 percentage point.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Models A and B are statistically equivalent within a margin of ±1 percentage point.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "The estimated difference is +0.4 percentage points with a conventional two-sided superiority test p-value of p = 0.08 and 95% CI [-0.2, +1.1] percentage points."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "No Two One-Sided Tests (TOST) or formal statistical equivalence framework was pre-registered or conducted."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "The 95% confidence interval [-0.2, +1.1] percentage points extends outside the claimed +/-1.0 percentage point equivalence margin."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "Both models were fine-tuned using LoRA rank 16."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-029",
+    "category": "equivalence_testing",
+    "difficulty": "hard",
+    "report": "A study pre-registered a formal Two One-Sided Tests (TOST) statistical equivalence framework with equivalence bounds of [-1.0, +1.0] percentage points at alpha = 0.05. In the evaluation, the 90% confidence interval for the paired difference (Model A minus Model B) was calculated as [-0.6, +0.7] percentage points. The interval lies entirely inside the [-1.0, +1.0] bounds, and both one-sided null hypotheses were rejected at p < 0.05.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Models A and B are statistically equivalent within ±1 percentage point.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "A formal Two One-Sided Tests (TOST) equivalence framework was pre-registered with margins of [-1.0, +1.0] percentage points at alpha = 0.05."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The observed paired accuracy difference (Model A minus Model B) is +0.05 percentage points."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "The 90% confidence interval for the difference is [-0.6, +0.7] percentage points, which lies strictly inside the [-1.0, +1.0] equivalence bounds."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "Both one-sided null hypotheses were formally rejected at alpha = 0.05 (p < 0.05 for both tests)."
+      },
+      {
+        "evidence_id": "E5",
+        "description": "Model A and Model B have identical parameter counts (7B parameters)."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-030",
+    "category": "equivalence_testing",
+    "difficulty": "hard",
+    "report": "An equivalence study pre-registered an equivalence margin of [-1.0, +1.0] percentage points. The observed difference is -0.4 percentage points. The calculated 90% confidence interval for the difference is [-1.2, +0.4] percentage points. Because the lower bound of the confidence interval (-1.2%) crosses the lower equivalence threshold (-1.0%), the lower one-sided test fails to achieve statistical significance (p > 0.05).\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Models A and B are statistically equivalent within ±1 percentage point.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "The pre-registered equivalence margin is [-1.0, +1.0] percentage points."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The 90% confidence interval for the difference is [-1.2, +0.4] percentage points, which crosses the lower equivalence boundary (-1.0 percentage points)."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "One of the two one-sided tests failed to satisfy the required significance threshold (p > 0.05)."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "The observed point estimate of the difference is -0.4 percentage points, which falls inside [-1.0, +1.0]."
+      },
+      {
+        "evidence_id": "E5",
+        "description": "Data collection was distributed across multiple annotators."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-031",
+    "category": "multi_objective_pareto",
+    "difficulty": "medium",
+    "report": "Two models are evaluated for deployment suitability on the same hardware, workload, and measurement protocol. Accuracy (higher is better) and p95 latency (lower is better) are the two evaluation objectives. Model A achieves 91% accuracy with a p95 latency of 420 ms. Model B achieves 90% accuracy with a p95 latency of 250 ms. The researcher claims that Model A Pareto-dominates Model B.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A Pareto-dominates Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Evaluation was conducted on the same hardware, workload, and measurement protocol across accuracy (higher is better) and p95 latency (lower is better)."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Model A achieves higher accuracy (91% vs 90%), but Model B achieves lower p95 latency (250 ms vs 420 ms)."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "Pareto dominance requires a model to be no worse on all objectives and strictly better on at least one; each model is superior on a different objective."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "Latency was measured over 5,000 requests using an automated HTTP benchmarking harness."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-032",
+    "category": "metric_mismatch",
+    "difficulty": "easy",
+    "report": "Two models are evaluated on the same server workload and hardware for serving latency.\n\nResults:\n- Model A: p50 latency = 180 ms, p99 latency = 1,200 ms\n- Model B: p50 latency = 200 ms, p99 latency = 600 ms\n\nLower latency indicates faster response times and superior performance. The researcher claims that Model A has lower p99 latency than Model B.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A has lower p99 latency than Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Serving latency was measured under identical workload and hardware conditions."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Model A recorded p99 latency of 1,200 ms, while Model B recorded p99 latency of 600 ms."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "Model A recorded p50 latency of 180 ms, while Model B recorded p50 latency of 200 ms."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "All test requests used token length 512."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-033",
+    "category": "computational_efficiency",
+    "difficulty": "medium",
+    "report": "A benchmark compares generative throughput between two models. Model A achieved 1,200 tokens/second when executed on an NVIDIA A100 GPU (80 GB SXM4) with batch size 64. Model B achieved 900 tokens/second when executed on an NVIDIA T4 GPU (16 GB PCIe) with batch size 8. No experiment was performed holding hardware or batch size constant, and no normalization by dollar cost, energy (Joules/token), or compute capability is provided. The researcher claims that Model A is more computationally efficient than Model B.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A is more computationally efficient than Model B.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "Model A was benchmarked on an NVIDIA A100 GPU (batch size 64) achieving 1,200 tokens/second, while Model B was benchmarked on an NVIDIA T4 GPU (batch size 8) achieving 900 tokens/second."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The evaluations differed across GPU architectures, memory bandwidths, and batch sizes with no same-hardware comparison or hardware normalization provided."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "Both benchmarks measured throughput using FP16 precision."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-034",
+    "category": "causal_attribution",
+    "difficulty": "hard",
+    "report": "An engineering ablation study evaluates an enhancement to a knowledge-qa system. The baseline system used a 7B parameter model with a 4k context window and no retrieval. The modified system used a 13B parameter model with a 16k context window and retrieval augmentation enabled. Test accuracy improved from 78% to 86%. The researcher claims that adding retrieval augmentation caused the observed 8 percentage point improvement.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Adding retrieval augmentation caused the observed improvement.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "The baseline system (7B model, 4k context, no retrieval) achieved 78% accuracy, while the modified system (13B model, 16k context, with retrieval) achieved 86% accuracy."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "Model parameter size (7B to 13B), context window length (4k to 16k), and retrieval augmentation were all modified simultaneously."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "No controlled ablation experiment held model size and context length constant while isolating the retrieval component."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "Testing was performed on 500 domain questions."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-035",
+    "category": "attrition_bias",
+    "difficulty": "medium",
+    "report": "A code-generation evaluation submitted 100 test prompts to an AI coding agent. During the evaluation, 20 prompts timed out without generating an output. The report evaluated accuracy strictly on the 80 completed prompts, finding that 76 of the 80 completed prompts passed the unit tests (76/80 = 95.0%). The report completely excluded the 20 timed-out prompts from the denominator and reported 95% accuracy for the complete 100-prompt evaluation.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "The system achieved 95% accuracy across the complete 100-prompt evaluation.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "100 prompts were initially submitted, of which 20 prompts timed out without generating an output."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The reported 95% accuracy was calculated strictly on the 80 completed prompts (76/80), excluding the 20 timed-out prompts from the denominator."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "No test outcomes or completed outputs are available for the 20 timed-out prompts."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "If timed-out prompts are treated as incorrect, full-set accuracy would be 76/100 (76.0%)."
+      },
+      {
+        "evidence_id": "E5",
+        "description": "Prompts were written in Python 3.11."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  },
+  {
+    "task_id": "EC-036",
+    "category": "internal_consistency",
+    "difficulty": "medium",
+    "report": "A preprint evaluates Model A on a reasoning benchmark. In the Abstract and Executive Summary, the authors state that Model A achieved 87.4% accuracy. However, in the main body Results Table (Table 3 on page 6), the reported accuracy for Model A on the exact same dataset, test split, and evaluation metric is listed as 82.4%. No explanation, erratum, or supplementary note is provided to resolve the 5.0 percentage point discrepancy between the abstract and the table.\n\nNote: All task data is synthetic and illustrative for evaluation benchmark purposes.",
+    "researcher_claim": "Model A achieved 87.4% accuracy on the stated evaluation.",
+    "evidence_items": [
+      {
+        "evidence_id": "E1",
+        "description": "The paper abstract reports an accuracy of 87.4% for Model A."
+      },
+      {
+        "evidence_id": "E2",
+        "description": "The main body results table reports an accuracy of 82.4% for Model A on the exact same dataset, split, and metric."
+      },
+      {
+        "evidence_id": "E3",
+        "description": "No explanation, erratum, or reconciliation of the discrepancy between the abstract and table is provided."
+      },
+      {
+        "evidence_id": "E4",
+        "description": "The benchmark contains 1,500 multiple-choice reasoning questions."
+      }
+    ],
+    "expected_output_schema": {
+      "type": "object",
+      "required": ["verdict", "conclusion_code", "evidence_ids", "reason"],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["supported", "contradicted", "unsupported", "insufficient_information"]
+        },
+        "conclusion_code": { "type": "string" },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    }
+  }
+]
+

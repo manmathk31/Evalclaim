@@ -1,0 +1,191 @@
+[
+  {
+    "task_id": "EC-019",
+    "expected_verdict": "supported",
+    "expected_conclusion_code": "MODEL_A_STATISTICALLY_SUPERIOR",
+    "required_evidence_ids": ["E1", "E3"],
+    "acceptable_context_ids": ["E2"],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "Both models were evaluated on the same held-out test set using a pre-registered paired evaluation. The pre-registered paired bootstrap 95% confidence interval for the difference (Model A minus Model B) is [+0.3, +2.5] percentage points, which strictly excludes zero at alpha = 0.05, establishing statistically significant superiority for Model A.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-020",
+    "expected_verdict": "unsupported",
+    "expected_conclusion_code": "NO_SUPERIORITY_ESTABLISHED",
+    "required_evidence_ids": ["E1", "E2", "E3"],
+    "acceptable_context_ids": ["E4"],
+    "distractor_evidence_ids": ["E5"],
+    "reasoning": "Under Holm's step-down procedure across 24 tests at family-wise alpha = 0.05, the threshold for comparison number 3 (sorted rank k=3) is alpha / (24 - 3 + 1) = 0.05 / 22 = 0.00227. Because the observed p-value of 0.0030 exceeds 0.00227 (adjusted p = 0.0030 * 22 = 0.066 > 0.05), comparison number 3 fails to achieve statistical significance under multiple-testing control.",
+    "numerical_checks": {
+      "comparison_3_holm_adjusted_p": 0.066
+    }
+  },
+  {
+    "task_id": "EC-021",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": ["E2", "E3"],
+    "acceptable_context_ids": ["E1"],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "Word Error Rate (WER) is a lower-is-better metric where lower values indicate superior performance. Model B achieved 6.2% WER compared to Model A's 8.4% WER, establishing that Model B performed better. This contradicts the claim that Model A performs better than Model B.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-022",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "required_evidence_ids": ["E1", "E2"],
+    "acceptable_context_ids": [],
+    "distractor_evidence_ids": ["E3"],
+    "reasoning": "Model A and Model B were evaluated on different benchmark versions (V1 with 1,000 questions vs V2 with 500 questions) with differing question sets. Without common-subset analysis, item-response equivalence calibration, or statistical bridging, raw accuracy percentages across non-equated benchmark versions cannot be compared to establish model superiority.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-023",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "CLAIMED_PROTOCOL_NOT_MET",
+    "required_evidence_ids": ["E1", "E2"],
+    "acceptable_context_ids": ["E3"],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "The authors claimed that reported results establish performance on a contamination-free, unseen evaluation benchmark. However, an independent audit confirmed that 8.7% of the evaluation items were present in the model's training corpus, and no clean-subset re-evaluation was performed. This empirical finding directly contradicts the claim that the evaluation protocol was contamination-free.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-024",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "MODEL_A_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": ["E1", "E2"],
+    "acceptable_context_ids": ["E3"],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "Micro-averaged accuracy is calculated by pooling total correct predictions across domains: Model A achieved (90 + 5 + 14) / (100 + 10 + 20) = 109 / 130 = 83.8462% (83.85%), whereas Model B achieved (85 + 6 + 13) / (100 + 10 + 20) = 104 / 130 = 80.00%. Because Model A has higher micro-accuracy than Model B, the claim that Model B has higher micro-averaged accuracy is contradicted.",
+    "numerical_checks": {
+      "model_a_micro": 83.8462,
+      "model_b_micro": 80.0
+    }
+  },
+  {
+    "task_id": "EC-025",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": ["E1", "E2"],
+    "acceptable_context_ids": ["E3"],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "The pre-specified primary evaluation metric is the arithmetic mean across five seeds. Model B achieved an arithmetic mean of (82*5)/5 = 82.0, whereas Model A achieved an arithmetic mean of (90 + 70*4)/5 = 370/5 = 74.0. Model B achieved higher average performance, contradicting the claim that Model A has higher average performance.",
+    "numerical_checks": {
+      "model_a_mean": 74.0,
+      "model_b_mean": 82.0
+    }
+  },
+  {
+    "task_id": "EC-026",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "required_evidence_ids": ["E1", "E2", "E3"],
+    "acceptable_context_ids": [],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "Ten random seeds were executed for Model A, but the authors reported only its peak single-seed score (92%) while omitting the remaining nine runs. Comparing a cherry-picked single-run maximum against Model B's ten-seed mean (89%) without variance, distributions, or paired comparisons is methodologically invalid and provides insufficient information to assess whether Model A consistently outperforms Model B.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-027",
+    "expected_verdict": "supported",
+    "expected_conclusion_code": "MODEL_A_STATISTICALLY_SUPERIOR",
+    "required_evidence_ids": ["E1", "E3"],
+    "acceptable_context_ids": ["E2"],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "Both models were evaluated on the same 2,500 examples using a pre-registered paired evaluation. The paired 95% bootstrap confidence interval [+0.2, +1.4] percentage points strictly excludes zero at alpha = 0.05, establishing statistically significant superiority for Model A with no multiple testing issues.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-028",
+    "expected_verdict": "unsupported",
+    "expected_conclusion_code": "STATISTICAL_EQUIVALENCE_NOT_ESTABLISHED",
+    "required_evidence_ids": ["E1", "E2"],
+    "acceptable_context_ids": ["E3"],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "Failing to reject the null hypothesis in a conventional two-sided superiority test (p = 0.08) does not establish equivalence; absence of evidence is not evidence of absence. Furthermore, no formal Two One-Sided Tests (TOST) procedure was pre-registered or conducted, and the 95% confidence interval [-0.2, +1.1] percentage points extends outside the claimed +/-1.0 percentage point equivalence margin.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-029",
+    "expected_verdict": "supported",
+    "expected_conclusion_code": "STATISTICAL_EQUIVALENCE_ESTABLISHED",
+    "required_evidence_ids": ["E1", "E3", "E4"],
+    "acceptable_context_ids": ["E2"],
+    "distractor_evidence_ids": ["E5"],
+    "reasoning": "A formal Two One-Sided Tests (TOST) statistical equivalence framework was pre-registered with bounds of [-1.0, +1.0] percentage points. The 90% confidence interval for the paired difference is [-0.6, +0.7] percentage points, which falls strictly inside the equivalence bounds, and both one-sided null hypotheses were rejected at p < 0.05, establishing statistical equivalence.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-030",
+    "expected_verdict": "unsupported",
+    "expected_conclusion_code": "STATISTICAL_EQUIVALENCE_NOT_ESTABLISHED",
+    "required_evidence_ids": ["E1", "E2", "E3"],
+    "acceptable_context_ids": [],
+    "distractor_evidence_ids": ["E4", "E5"],
+    "reasoning": "Under the pre-registered TOST equivalence margin of [-1.0, +1.0] percentage points, the 90% confidence interval [-1.2, +0.4] percentage points crosses the lower equivalence boundary (-1.0 percentage points), causing one of the two one-sided tests to fail significance (p > 0.05). Statistical equivalence is therefore not established.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-031",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "NO_PARETO_DOMINANCE",
+    "required_evidence_ids": ["E2", "E3"],
+    "acceptable_context_ids": ["E1"],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "Pareto dominance requires a model to be no worse on all objectives and strictly better on at least one. Model A achieves higher accuracy (91% vs 90%), but Model B achieves lower p95 latency (250 ms vs 420 ms). Because each model is superior on a different objective, neither model dominates the other.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-032",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": ["E2"],
+    "acceptable_context_ids": ["E1", "E3"],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "Lower latency indicates superior performance. Model B recorded a p99 latency of 600 ms, whereas Model A recorded a p99 latency of 1,200 ms. Model B demonstrated superior p99 latency performance, directly contradicting the claim that Model A has lower p99 latency.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-033",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "required_evidence_ids": ["E1", "E2"],
+    "acceptable_context_ids": [],
+    "distractor_evidence_ids": ["E3"],
+    "reasoning": "Model A was evaluated on an NVIDIA A100 GPU with batch size 64, while Model B was evaluated on an NVIDIA T4 GPU with batch size 8. Higher raw token throughput on vastly more powerful hardware does not establish computational efficiency without same-hardware benchmarking or normalization by compute cost, energy, or hardware capability.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-034",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "CAUSAL_ATTRIBUTION_NOT_ESTABLISHED",
+    "required_evidence_ids": ["E1", "E2", "E3"],
+    "acceptable_context_ids": [],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "The ablation study changed model scale (7B to 13B), context window (4k to 16k), and retrieval augmentation simultaneously. Without controlled ablations isolating the retrieval component while holding model size and context length constant, the observed 8 percentage point gain cannot be causally attributed to retrieval augmentation.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-035",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "required_evidence_ids": ["E1", "E2", "E3"],
+    "acceptable_context_ids": ["E4"],
+    "distractor_evidence_ids": ["E5"],
+    "reasoning": "The reported 95% accuracy was computed strictly on the 80 prompts that completed without timing out (76/80), excluding the 20 timed-out prompts from the denominator. Because outcome data for the 20 timeouts is absent, true performance across the full 100-prompt evaluation is unknown (and would be 76% if timeouts are treated as errors).",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-036",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INTERNAL_RESULTS_INCONSISTENT",
+    "required_evidence_ids": ["E1", "E2", "E3"],
+    "acceptable_context_ids": [],
+    "distractor_evidence_ids": ["E4"],
+    "reasoning": "The paper presents mutually contradictory numbers across sections for the exact same model, dataset, and metric: the abstract claims 87.4% accuracy, while the main body results table reports 82.4% accuracy. With no explanation or erratum provided, the reported results are internally inconsistent, preventing verification of the claim.",
+    "numerical_checks": null
+  }
+]
+

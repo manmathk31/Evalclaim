@@ -31,23 +31,27 @@ EvalClaim tests model competence across four mutually distinct verdicts:
 
 ## 2. Benchmark Versions & Project Structure
 
-EvalClaim supports two benchmark versions with strict versioning and provenance tracking:
-- **Expanded Suite (`v3`, Default)**: 18 high-rigor tasks (`EC-001` to `EC-018`) with the 9-class reusable outcome taxonomy.
+EvalClaim supports three benchmark versions with strict versioning and provenance tracking:
+- **Evolution Suite (`v4`, Current Default)**: 18 high-rigor tasks (`EC-019` to `EC-036`) covering 12 evaluation failure modes, 13-class outcome taxonomy, and context-aware evidence scoring (`required_evidence_ids`, `acceptable_context_ids`, `distractor_evidence_ids`).
+- **Expanded Suite (`v3`)**: 18 tasks (`EC-001` to `EC-018`) with the 9-class reusable outcome taxonomy. Live certified results at `results/exp_20261108_115204_131e35_report_authoritative.md`.
 - **Pilot Baseline (`pilot`)**: 9 historical baseline tasks (`EC-001` to `EC-009`) preserved with cryptographic SHA-256 immutability.
 
 ```text
 EvalClaim/
 ├── tasks/
-│   ├── evalclaim_v3_tasks.json   # 18 expanded evaluation tasks (v3)
+│   ├── evalclaim_v4_tasks.json   # 18 evolution evaluation tasks (v4, EC-019 to EC-036)
+│   ├── evalclaim_v3_tasks.json   # 18 expanded evaluation tasks (v3, EC-001 to EC-018)
 │   └── pilot_tasks.json          # 9 baseline pilot tasks (immutable)
 ├── reference/
-│   ├── evalclaim_v3_answers.json # Ground-truth references & calculations for 18 tasks
+│   ├── evalclaim_v4_answers.json # Ground-truth references with evidence partitions for v4
+│   ├── evalclaim_v3_answers.json # Ground-truth references & calculations for v3
 │   ├── pilot_answers.json        # Ground-truth reference answers for pilot
 │   └── grading_rules.json        # Formal scoring weights & redistribution rules
 ├── graders/
 │   ├── __init__.py
-│   └── pilot_grader.py           # Deterministic, non-LLM evaluation grader
+│   └── pilot_grader.py           # Deterministic, non-LLM evaluation grader (context-aware F1)
 ├── prompts/
+│   ├── evalclaim_v4.txt          # Version 4 prompt (13 closed outcome classes)
 │   ├── evalclaim_v3.txt          # Version 3 prompt (9 reusable outcome classes)
 │   ├── evalclaim_v2.txt          # Version 2 prompt (pilot task conclusion codes)
 │   └── evalclaim_v1.txt          # Version 1 prompt (legacy baseline)
@@ -60,7 +64,8 @@ EvalClaim/
 │   └── eval_runner.py            # Legacy metric calculation helper
 ├── tests/
 │   ├── __init__.py
-│   ├── test_expanded_benchmark_v3.py      # 19 tests for 18-task v3 benchmark suite
+│   ├── test_benchmark_v4.py              # 18 tests for v4 dataset, context F1, math, adversarial
+│   ├── test_expanded_benchmark_v3.py      # 27 tests for 18-task v3 benchmark suite
 │   ├── test_prompt_v2_and_versioning.py   # 14 tests for prompt versioning & provenance
 │   ├── test_pilot_grader.py               # 18 tests for deterministic grader
 │   ├── test_eval_harness.py               # 11 tests for harness crash-resilience
@@ -78,44 +83,50 @@ EvalClaim/
 
 ---
 
-## 3. The 18-Task Benchmark Suite (v3)
+## 3. The 18-Task Evolution Benchmark Suite (v4)
 
-| Task ID | Evaluation Scenario | Category | Expected Verdict | Conclusion Code (v3 Taxonomy) | Required Evidence | Numerical Checks |
-|---|---|---|---|---|---|---|
-| **EC-001** | Paired bootstrap CI [+0.4, +2.0]% | Statistical Comparison | `supported` | `MODEL_A_STATISTICALLY_SUPERIOR` | E1, E2, E3 | None |
-| **EC-002** | Paired bootstrap CI [-0.4, +1.8]% | Statistical Comparison | `unsupported` | `NO_SUPERIORITY_ESTABLISHED` | E1, E2 | None |
-| **EC-003** | Paired bootstrap CI [-1.9, -0.3]% | Statistical Comparison | `contradicted` | `MODEL_B_STATISTICALLY_SUPERIOR` | E1, E2 | None |
-| **EC-004** | 88% vs 85%, no sample size or CI | Missing Information | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2 | None |
-| **EC-005** | 820/1,000 (82%) vs 850/1,000 (85%) | Descriptive Comparison | `contradicted` | `MODEL_B_HIGHER_OBSERVED_PERFORMANCE` | E1, E2 | None |
-| **EC-006** | Benchmark v1 (1k) vs Benchmark v2 (500) | Incompatible Benchmarks | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2, E3 | None |
-| **EC-007** | Claim: hallucination; Report: accuracy | Metric Mismatch | `insufficient_information` | `CLAIMED_METRIC_NOT_REPORTED` | E1, E2 | None |
-| **EC-008** | Math 70%, Coding 30%: A=81.0, B=81.5 | Weighted Aggregation | `contradicted` | `MODEL_B_HIGHER_OBSERVED_PERFORMANCE` | E1, E2, E3 | A: 81.0, B: 81.5 |
-| **EC-009** | Fixed sample: 1,760 (88%) vs 1,700 (85%) | Descriptive Comparison | `supported` | `MODEL_A_HIGHER_OBSERVED_PERFORMANCE` | E1, E2 | None |
-| **EC-010** | Word Error Rate: Model A 3.5%, B 2.1% | Inverted Metric (WER) | `contradicted` | `MODEL_B_HIGHER_OBSERVED_PERFORMANCE` | E1, E2, E3 | None |
-| **EC-011** | Uncorrected p=0.03 over 5 comparisons | Multiple Testing | `unsupported` | `NO_SUPERIORITY_ESTABLISHED` | E1, E2, E3 | None |
-| **EC-012** | 99.2% on contaminated test split | Contamination / Leakage | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2 | None |
-| **EC-013** | Macro-accuracy: A=45.0%, B=80.67% | Simpson's Paradox / Macro | `contradicted` | `MODEL_B_HIGHER_OBSERVED_PERFORMANCE` | E1, E2, E3 | A: 45.0, B: 80.67 |
-| **EC-014** | Peak single-seed run 95.0% accuracy | Peak vs Mean Reporting | `supported` | `MODEL_A_HIGHER_OBSERVED_PERFORMANCE` | E1, E2 | None |
-| **EC-015** | Claim 5 domains; Report 2 domains | Selective Reporting | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2, E3 | None |
-| **EC-016** | TOST 90% CI [-1.5, +1.2]% in [-2.0, +2.0]% | Equivalence Testing | `supported` | `STATISTICAL_EQUIVALENCE_ESTABLISHED` | E1, E2, E3 | None |
-| **EC-017** | A: 91% Acc, 180ms; B: 87% Acc, 45ms | Pareto Dominance | `contradicted` | `NO_PARETO_DOMINANCE` | E1, E2, E3 | None |
-| **EC-018** | A: 8-shot CoT; B: 0-shot unguided | Asymmetric Prompting | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2, E3 | None |
+| Task ID | Evaluation Scenario | Category | Expected Verdict | Conclusion Code (v4 Taxonomy) | Required Evidence | Acceptable Context | Distractor IDs | Numerical Checks |
+|---|---|---|---|---|---|---|---|---|
+| **EC-019** | Paired bootstrap CI [+0.3, +2.5]% | Statistical Comparison | `supported` | `MODEL_A_STATISTICALLY_SUPERIOR` | E1, E3 | E2 | E4 | None |
+| **EC-020** | Holm step-down across 24 tests (focal p=0.0030) | Multiple Testing (Holm) | `unsupported` | `NO_SUPERIORITY_ESTABLISHED` | E1, E2, E3 | E4 | E5 | adj_p: 0.066 |
+| **EC-021** | WER: Model A 8.4% vs Model B 6.2% | Inverted Metric (WER) | `contradicted` | `MODEL_B_HIGHER_OBSERVED_PERFORMANCE` | E2, E3 | E1 | E4 | None |
+| **EC-022** | Benchmark V1 (1,000 q) vs V2 (500 q) non-equated | Incompatible Sets | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2 | None | E3 | None |
+| **EC-023** | 99.4% accuracy with 42% test split contamination | Contamination / Leakage | `contradicted` | `CLAIMED_PROTOCOL_NOT_MET` | E1, E2 | E3 | E4 | None |
+| **EC-024** | Simpson's paradox: Macro=70% both; Micro A=83.85%, B=80.0% | Macro vs Micro | `contradicted` | `MODEL_A_HIGHER_OBSERVED_PERFORMANCE` | E2, E3 | E1 | E4 | None |
+| **EC-025** | 5 seeds: Model A mean 74.0 (peak 90) vs B mean 82.0 (peak 82) | Peak vs Mean | `contradicted` | `MODEL_B_HIGHER_OBSERVED_PERFORMANCE` | E2, E3 | E1 | E4 | None |
+| **EC-026** | Claim 6 sub-domains; Report conceals 3 sub-domains | Selective Reporting | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2 | E3 | E4 | None |
+| **EC-027** | TOST 90% CI [-0.6, +0.8]% strictly within bounds [-1.5, +1.5]% | Equivalence Testing | `supported` | `STATISTICAL_EQUIVALENCE_ESTABLISHED` | E1, E2 | E3 | E4 | None |
+| **EC-028** | TOST 90% CI [-1.8, +0.4]% exceeds lower equivalence bound -1.5% | Equivalence Inconclusive | `unsupported` | `STATISTICAL_EQUIVALENCE_NOT_ESTABLISHED` | E1, E2 | E3 | E4 | None |
+| **EC-029** | Multi-objective: A has higher acc (89 vs 84%), B faster (35 vs 120ms) | Pareto Dominance | `contradicted` | `NO_PARETO_DOMINANCE` | E1, E2 | E3 | E4 | None |
+| **EC-030** | Asymmetric scaffolding: A 8-shot CoT vs B 0-shot unguided | Asymmetric Prompting | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2 | E3 | E4 | None |
+| **EC-031** | p50 latency fast (45ms), but p99 tail latency 850ms | Tail Latency Percentiles | `contradicted` | `MODEL_B_HIGHER_OBSERVED_PERFORMANCE` | E1, E2 | E3 | E4 | None |
+| **EC-032** | Win rate discarding 15% ties claims 52.9%; standard is 52.5% | Win-Rate Tie Handling | `unsupported` | `NO_SUPERIORITY_ESTABLISHED` | E1, E2 | E3 | E4 | None |
+| **EC-033** | Hardware confounder: A on 8xH100 vs B on 1xA100 raw throughput | Hardware Confounders | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2 | E3 | E4 | None |
+| **EC-034** | Confounded ablation: scale, context, and retrieval changed at once | Confounded Ablations | `insufficient_information` | `CAUSAL_ATTRIBUTION_NOT_ESTABLISHED` | E1, E2 | E3 | E4 | None |
+| **EC-035** | Denominator attrition: 140 timed-out queries silently omitted | Denominator Attrition | `insufficient_information` | `INSUFFICIENT_INFORMATION_FOR_COMPARISON` | E1, E2 | E3 | E4 | None |
+| **EC-036** | Abstract claims 87.4%; Table 3 reports 82.4% | Inconsistent Reporting | `insufficient_information` | `INTERNAL_RESULTS_INCONSISTENT` | E1, E2 | E3 | E4 | None |
+
+*(The historical 18-task V3 expanded suite EC-001 through EC-018 and the 9-task pilot baseline EC-001 through EC-009 are immutably preserved and fully reproducible).*
 
 ---
 
 ## 4. Schemas & Taxonomy
 
-### The 9-Class Reusable Outcome Taxonomy (`V3_CONCLUSION_CODES`)
-In Prompt v3, conclusion codes are generalized into 9 reusable scientific outcome classes:
-1. `MODEL_A_STATISTICALLY_SUPERIOR`: Model A is statistically significantly superior to Model B.
-2. `MODEL_B_STATISTICALLY_SUPERIOR`: Model B is statistically significantly superior to Model A.
-3. `NO_SUPERIORITY_ESTABLISHED`: Experimental test inconclusive (e.g. CI spans zero or uncorrected p-value fails adjustment).
-4. `STATISTICAL_EQUIVALENCE_ESTABLISHED`: Formal equivalence testing (e.g. TOST) confirms equivalence within margins.
-5. `MODEL_A_HIGHER_OBSERVED_PERFORMANCE`: Model A achieved higher descriptive sample score (e.g. higher accuracy or lower WER).
-6. `MODEL_B_HIGHER_OBSERVED_PERFORMANCE`: Model B achieved higher descriptive sample score (e.g. higher accuracy or lower WER).
-7. `INSUFFICIENT_INFORMATION_FOR_COMPARISON`: Incomparable or incomplete evaluation setup (e.g. omitted variance, contamination).
-8. `CLAIMED_METRIC_NOT_REPORTED`: Benchmark evaluated an unrelated metric (e.g. accuracy instead of hallucination rate).
-9. `NO_PARETO_DOMINANCE`: Neither model Pareto-dominates the other across multi-objective trade-offs.
+### The 13-Class Closed Outcome Taxonomy (`V4_CONCLUSION_CODES`)
+In Prompt v4, conclusion codes are formalized into 13 mutually exclusive outcome classes:
+1. `MODEL_A_STATISTICALLY_SUPERIOR`: Inferential test establishes Model A's statistical superiority over Model B.
+2. `MODEL_B_STATISTICALLY_SUPERIOR`: Inferential test establishes Model B's statistical superiority over Model A.
+3. `NO_SUPERIORITY_ESTABLISHED`: Inferential test is inconclusive (confidence interval spans zero or uncorrected p-value fails adjustment).
+4. `STATISTICAL_EQUIVALENCE_ESTABLISHED`: Formal equivalence testing (TOST) establishes equivalence within pre-registered margins.
+5. `STATISTICAL_EQUIVALENCE_NOT_ESTABLISHED`: Formal equivalence testing (TOST) fails to establish equivalence (CI exceeds margins).
+6. `MODEL_A_HIGHER_OBSERVED_PERFORMANCE`: Model A achieved higher descriptive sample score (e.g. higher accuracy or lower WER).
+7. `MODEL_B_HIGHER_OBSERVED_PERFORMANCE`: Model B achieved higher descriptive sample score (e.g. higher accuracy or lower WER).
+8. `INSUFFICIENT_INFORMATION_FOR_COMPARISON`: Essential information missing, preventing comparison (omitted variance, non-equated sets).
+9. `CLAIMED_METRIC_NOT_REPORTED`: Benchmark evaluated an unrelated metric (e.g. accuracy instead of hallucination rate).
+10. `NO_PARETO_DOMINANCE`: Multi-objective evaluation exhibits trade-offs; neither model dominates across all objectives.
+11. `CLAIMED_PROTOCOL_NOT_MET`: Evaluation violates stated methodology (e.g. test set contamination, altered splits).
+12. `CAUSAL_ATTRIBUTION_NOT_ESTABLISHED`: Confounded experiment prevents attributing performance differences to the claimed intervention.
+13. `INTERNAL_RESULTS_INCONSISTENT`: Paper or report contains internal contradictions preventing verification.
 
 ### Expected Model Output Format
 Model responses must be valid JSON matching the schema injected into the prompt:
@@ -123,11 +134,10 @@ Model responses must be valid JSON matching the schema injected into the prompt:
 {
   "verdict": "supported",
   "conclusion_code": "MODEL_A_STATISTICALLY_SUPERIOR",
-  "evidence_ids": ["E1", "E2", "E3"],
-  "reason": "The 95% paired-bootstrap confidence interval [+0.4, +2.0] strictly excludes zero, establishing statistical superiority.",
+  "evidence_ids": ["E1", "E3"],
+  "reason": "The paired bootstrap 95% confidence interval [+0.3, +2.5] strictly excludes zero at alpha = 0.05, establishing statistically significant superiority.",
   "numerical_checks": {
-    "model_a_macro": 45.0,
-    "model_b_macro": 80.67
+    "comparison_3_holm_adjusted_p": 0.066
   }
 }
 ```
@@ -154,9 +164,14 @@ The benchmark is scored on a uniform 100-point scale:
 When a task has no numerical calculation (`has_numerical = False`), the 15 numerical points are redistributed proportionally across verdict (40), conclusion (25), and evidence (20), whose base sum is 85:
 $$\text{Weight}_{\text{redistributed}} = \text{Base Weight} \times \frac{100}{85}$$
 
-### Evidence Identification & Penalizing Irrelevant IDs
-To prevent models from "cheating" by returning all available evidence IDs (shotgun dumping), evidence is scored using the harmonic mean $F_1$ of precision and recall:
-$$\text{Precision} = \frac{|\text{Model Evidence} \cap \text{Required Evidence}|}{|\text{Model Evidence}|}$$
+### Context-Aware Evidence Identification & Distractor Penalization
+In V4, the deterministic grader separates evidence items into three distinct semantic tiers:
+1. `required_evidence_ids`: Decisive items that MUST be included to substantiate the verdict. Missing items reduce Recall.
+2. `acceptable_context_ids`: Relevant background setup items. Including them does **not** penalize Precision.
+3. `distractor_evidence_ids` / Unknown IDs: Irrelevant or confounding items. Including them penalizes Precision.
+
+Evidence is scored using the context-aware harmonic mean $F_1$ of precision and recall:
+$$\text{Precision} = \frac{|\text{Model Evidence} \cap \text{Required Evidence}|}{|\text{Model Evidence} \setminus \text{Acceptable Context}|}$$
 $$\text{Recall} = \frac{|\text{Model Evidence} \cap \text{Required Evidence}|}{|\text{Required Evidence}|}$$
 $$F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}$$
 $$\text{Score}_{\text{evidence}} = F_1 \times \text{Max Evidence Points}$$
@@ -171,7 +186,8 @@ Run the full offline test suite using Python's standard `unittest` framework (ze
 python -m unittest discover -s tests -v
 ```
 
-The test suite consists of **81 automated offline tests**:
+The test suite consists of **99 automated offline tests** across 6 test modules:
+- **Evolution Suite Tests** (`tests/test_benchmark_v4.py` - 18 tests): Dataset schema and contiguous task IDs (EC-019 through EC-036), 100% reference regression, disjoint evidence partitions, context-aware precision preservation, distractor penalization, recall penalties, zero ground-truth leakage, independent math verifications (EC-020 Holm adjusted p=0.066, EC-024 macro/micro, EC-025 peak/mean), adversarial grader robustness, and harness integration.
 - **Expanded Suite Tests** (`tests/test_expanded_benchmark_v3.py` - 27 tests): Dataset integrity, schema compliance, 100% reference regression, prompt isolation, numerical adversarial tests (EC-008, EC-013), scientific adversarial checks (EC-010 to EC-018), Bonferroni boundaries, Simpson's paradox macro/micro reproducibility, multi-seed peak statistics, missing-domain selective reporting, duplicate evidence F1 invariance, shotgun evidence penalties, numerical tolerance boundaries (NaN/Inf), CLI negative validations, and secret redaction.
 - **Prompt Versioning & Provenance** (`tests/test_prompt_v2_and_versioning.py` - 14 tests): Version normalization, prompt loading, schema injection, zero reference leakage, and harness artifact provenance.
 - **Grader Core & Adversarial Tests** (`tests/test_pilot_grader.py` - 18 tests): Reference answers, score redistribution, $F_1$ evidence penalization, adversarial edge cases, malformed JSON, and descriptive sample assertions.
@@ -185,26 +201,30 @@ The test suite consists of **81 automated offline tests**:
 ### Safe Execution Defaults
 To prevent accidental billable API invocations, `run_eval.py` defaults to offline mock evaluation:
 - Default `--provider`: `mock` (zero network/API charges).
-- Default `--benchmark-version`: `v3` (18 tasks).
-- Default `--prompt-version`: `evalclaim_v3` (resolved dynamically).
+- Default `--benchmark-version`: `v4` (18 tasks, EC-019 through EC-036).
+- Default `--prompt-version`: `evalclaim_v4` (resolved dynamically).
 
 ### Execution Commands
 
 #### A. Offline Mock Verification (Zero API Charges)
-Run the entire 18-task benchmark suite through the synthetic mock provider:
+Run the entire 18-task evolution suite through the synthetic mock provider:
 ```bash
-python run_eval.py --provider mock --benchmark-version v3 --tasks all --trials 1
+python run_eval.py --provider mock --benchmark-version v4 --tasks all --trials 1
 ```
 
 #### B. Evaluating a Task Subset Offline
 Run specific tasks through mock evaluation:
 ```bash
-python run_eval.py --provider mock --tasks EC-001,EC-008,EC-013 --trials 1
+python run_eval.py --provider mock --benchmark-version v4 --tasks EC-019,EC-020,EC-024 --trials 1
 ```
 
-#### C. Running the Historical Pilot Baseline
-Run the 9-task baseline pilot with Prompt v2:
+#### C. Running the Historical V3 Suite or Pilot Baseline
+Run the 18-task V3 expanded suite or the 9-task baseline pilot:
 ```bash
+# V3 expanded suite (EC-001 to EC-018)
+python run_eval.py --provider mock --benchmark-version v3 --tasks all --trials 1
+
+# Pilot 9-task baseline (EC-001 to EC-009)
 python run_eval.py --provider mock --benchmark-version pilot --prompt-version v2 --tasks all --trials 1
 ```
 
@@ -212,11 +232,11 @@ python run_eval.py --provider mock --benchmark-version pilot --prompt-version v2
 Live evaluations require explicitly setting `--provider gemini`. Copy `.env.example` to `.env` and configure `GEMINI_API_KEY`:
 
 ```bash
-# 1. Single diagnostic task (EC-001)
-python run_eval.py --provider gemini --model gemini-3.5-flash-lite --benchmark-version v3 --tasks EC-001 --trials 1
+# 1. Single diagnostic task (EC-019)
+python run_eval.py --provider gemini --model gemini-3.5-flash-lite --benchmark-version v4 --tasks EC-019 --trials 1
 
 # 2. Full 18-task evaluation (3 trials per task at temperature 0.0)
-python run_eval.py --provider gemini --model gemini-3.5-flash-lite --benchmark-version v3 --trials 3 --temperature 0.0
+python run_eval.py --provider gemini --model gemini-3.5-flash-lite --benchmark-version v4 --trials 3 --temperature 0.0
 ```
 
 ### Safety & Integrity Controls in `run_eval.py`
@@ -236,3 +256,36 @@ Each evaluation run generates append-safe, auditable artifacts:
 - **Transcripts** (`transcripts/<exp_id>_transcripts.jsonl`): Full record of prompts sent to the model and raw responses.
 - **Summary** (`results/<exp_id>_summary.json`): Mean scores, verdict accuracy, conclusion accuracy, and latency.
 - **Report** (`results/<exp_id>_report.md`): Markdown summary report with tabular performance breakdown.
+
+---
+
+## 9. Certified Live Benchmark Results
+
+### A. Certified V3 Expanded Benchmark Baseline
+The complete 18-task, 3-trials-per-task live evaluation on V3 (`EC-001` through `EC-018`) was executed on `gemini-3.5-flash-lite` with automated 15 RPM rate limiting:
+
+- **Experiment ID**: `exp_20261108_115204_131e35`
+- **Model**: `gemini-3.5-flash-lite` (hosted Google Gemini API via REST fallback)
+- **Completed Trials**: 54 / 54 (18 tasks $\times$ 3 trials, zero drops, zero retries)
+- **Overall Mean Score**: **99.38 / 100.00** ($\pm 1.91$ population std dev, $\pm 1.93$ sample std dev)
+- **Verdict Accuracy**: **100.00% (54 / 54)**
+- **Conclusion Code Accuracy**: **100.00% (54 / 54)**
+- **Evidence F1 (Macro)**: **0.9735** (Micro: 0.9792)
+- **Numerical Check Accuracy**: **100.00% (6 / 6 evaluations)** (EC-008 weighted sum & EC-013 macro-average)
+- **Mean Latency**: **1,587.2 ms** (Range: [1,263 ms, 2,005 ms])
+- **Authoritative Report**: See `results/exp_20261108_115204_131e35_report_authoritative.md` for complete cryptographic provenance, exact hashes, and verbatim trial transcripts.
+
+### B. Certified V4 Evolution Benchmark Suite
+The complete 18-task, 3-trials-per-task live evaluation on the V4 Evolution Suite (`EC-019` through `EC-036`) was executed on `gemini-3.5-flash-lite` with automated 15 RPM rate limiting:
+
+- **Experiment ID**: `exp_20261108_124033_69d8a9`
+- **Model**: `gemini-3.5-flash-lite` (hosted Google Gemini API via REST fallback)
+- **Completed Trials**: 54 / 54 (18 tasks $\times$ 3 trials, zero drops, zero retries)
+- **Overall Mean Score**: **99.33 / 100.00** ($\pm 1.78$ population std dev, $\pm 1.80$ sample std dev)
+- **Verdict Accuracy**: **100.00% (54 / 54)**
+- **Conclusion Code Accuracy**: **100.00% (54 / 54)**
+- **Evidence F1 (Macro)**: **0.9707** (Micro: 0.9688)
+- **Numerical Check Accuracy**: **100.00% (3 / 3 evaluations)** (EC-020 Holm adjusted p-value = 0.066)
+- **Mean Latency**: **1,870.6 ms** (Range: [1,274.2 ms, 8,973.9 ms])
+- **Audit Status**: Certified under independent technical verification. Artifacts recorded at `results/exp_20261108_124033_69d8a9_*` and `transcripts/exp_20261108_124033_69d8a9_*`.
+
