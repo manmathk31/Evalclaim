@@ -78,6 +78,7 @@ class EvaluationHarness:
         prompt_version: str = DEFAULT_PROMPT_VERSION,
         config: Optional[GenerationConfig] = None,
         experiment_id: Optional[str] = None,
+        min_request_interval: Optional[float] = None,
     ) -> Dict[str, Any]:
         """Run an evaluation experiment sequentially across selected tasks and trials.
 
@@ -86,6 +87,14 @@ class EvaluationHarness:
         canonical_prompt_version = normalize_prompt_version(prompt_version)
         gen_cfg = config or client.default_config
         exp_id = experiment_id or f"exp_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+
+        # Rate limiting pacing interval (seconds)
+        if min_request_interval is not None:
+            interval = max(0.0, float(min_request_interval))
+        else:
+            # 15 RPM limit requires at least 4.0s; 4.3s provides safety margin against clock drift/bursts
+            # Mock mode uses 0.0s for instantaneous testing
+            interval = 0.0 if client.mock_handler is not None else 4.3
 
         # Select tasks
         all_tasks = self.grader.tasks
@@ -131,6 +140,7 @@ class EvaluationHarness:
             "exact_model_identifier": client.model_name,
             "benchmark_version": benchmark_version,
             "prompt_version": canonical_prompt_version,
+            "min_request_interval_seconds": interval,
             "task_file": str(task_path.relative_to(PROJECT_ROOT) if task_path.is_relative_to(PROJECT_ROOT) else task_path),
             "task_file_sha256": compute_file_sha256(task_path),
             "reference_file": str(ref_path.relative_to(PROJECT_ROOT) if ref_path.is_relative_to(PROJECT_ROOT) else ref_path),
@@ -149,6 +159,7 @@ class EvaluationHarness:
         print(f"=== Starting Experiment: {exp_id} ===")
         print(f"Provider: {exp_metadata['model_provider']} | Model: {client.model_name}")
         print(f"Tasks: {len(selected_task_ids)} | Trials per task: {trials_per_task} | Total: {len(selected_task_ids) * trials_per_task}")
+        print(f"Rate Limiting: {interval:.1f}s min interval between requests")
         print(f"Recording trials to: {trials_file}")
         print("-" * 60)
 
@@ -156,6 +167,7 @@ class EvaluationHarness:
 
         total_evals = len(selected_task_ids) * trials_per_task
         eval_counter = 0
+        last_request_start = 0.0
 
         for trial_num in range(1, trials_per_task + 1):
             for task_id in selected_task_ids:
@@ -165,6 +177,14 @@ class EvaluationHarness:
 
                 # Format task prompt (strict isolation: NEVER includes reference answers)
                 prompt_text = self.prompt_loader.format_task_prompt(task, version=canonical_prompt_version)
+
+                # Rate limiting pacing: ensure we never exceed provider RPM limit (e.g. 15 RPM)
+                if interval > 0.0 and last_request_start > 0.0:
+                    elapsed = time.perf_counter() - last_request_start
+                    if elapsed < interval:
+                        time.sleep(interval - elapsed)
+
+                last_request_start = time.perf_counter()
 
                 # Execute model call
                 print(f"[{eval_counter}/{total_evals}] Task {task_id} (Trial {trial_num}/{trials_per_task})...", end=" ", flush=True)
@@ -409,7 +429,7 @@ def parse_args() -> argparse.Namespace:
         "--max-retries",
         type=int,
         default=3,
-        help="Maximum retries for transient API failures.",
+        help="Maximum total API attempts (initial attempt + transient retries; default: 3).",
     )
     parser.add_argument(
         "--prompt-version",
@@ -417,6 +437,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         choices=["v1", "v2", "v3", "evalclaim_v1", "evalclaim_v2", "evalclaim_v3"],
         help="Prompt contract version. Defaults dynamically to 'v3' for benchmark v3, and 'v2' for pilot.",
+    )
+    parser.add_argument(
+        "--min-request-interval",
+        type=float,
+        default=None,
+        help="Minimum seconds between consecutive live API requests to respect provider rate limits (default: 4.3s for live Gemini to respect 15 RPM limit; 0s for mock).",
     )
     parser.add_argument(
         "--dry-run",
@@ -572,6 +598,7 @@ def main() -> None:
         benchmark_version=args.benchmark_version,
         prompt_version=resolved_prompt,
         config=cfg,
+        min_request_interval=args.min_request_interval,
     )
 
 

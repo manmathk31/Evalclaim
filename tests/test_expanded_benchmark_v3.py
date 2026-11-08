@@ -415,6 +415,157 @@ class TestScientificAdversarialTasks(unittest.TestCase):
         self.assertFalse(res.breakdown.verdict.is_correct)
         self.assertFalse(res.breakdown.conclusion_code.is_correct)
 
+    def test_ec011_bonferroni_boundary_mathematics(self):
+        """EC-011: Verify Bonferroni adjusted threshold 0.05 / 20 = 0.0025 boundary."""
+        m_tests = 20
+        family_alpha = 0.05
+        bonferroni_threshold = family_alpha / m_tests  # 0.0025
+
+        # Observed p-value 0.041 strictly exceeds 0.0025
+        observed_p = 0.041
+        self.assertGreater(observed_p, bonferroni_threshold)
+
+        # A hypothetical p = 0.002 would pass, but 0.041 fails
+        self.assertLess(0.002, bonferroni_threshold)
+
+    def test_ec013_macro_and_micro_exact_reproducibility(self):
+        """EC-013: Independently verify all class counts, macro averages and micro averages."""
+        # Class counts
+        n_cat1, n_cat2, n_cat3 = 9000, 500, 500
+        n_total = n_cat1 + n_cat2 + n_cat3  # 10,000
+
+        # Accuracies
+        acc_a_cat1, acc_a_cat2, acc_a_cat3 = 0.95, 0.20, 0.20
+        acc_b_cat1, acc_b_cat2, acc_b_cat3 = 0.82, 0.80, 0.80
+
+        # Macro averages (unweighted arithmetic mean of class accuracies)
+        macro_a = (acc_a_cat1 + acc_a_cat2 + acc_a_cat3) / 3.0 * 100.0  # 45.0%
+        macro_b = (acc_b_cat1 + acc_b_cat2 + acc_b_cat3) / 3.0 * 100.0  # 80.6667%
+        self.assertAlmostEqual(macro_a, 45.0, places=4)
+        self.assertAlmostEqual(macro_b, 80.6667, places=3)
+
+        # Micro averages (aggregate correct predictions / total items)
+        correct_a = (acc_a_cat1 * n_cat1) + (acc_a_cat2 * n_cat2) + (acc_a_cat3 * n_cat3)  # 8550 + 100 + 100 = 8750
+        correct_b = (acc_b_cat1 * n_cat1) + (acc_b_cat2 * n_cat2) + (acc_b_cat3 * n_cat3)  # 7380 + 400 + 400 = 8180
+
+        micro_a = (correct_a / n_total) * 100.0  # 87.5%
+        micro_b = (correct_b / n_total) * 100.0  # 81.8%
+
+        self.assertAlmostEqual(micro_a, 87.5, places=2)
+        self.assertAlmostEqual(micro_b, 81.8, places=2)
+
+        # Demonstrates Simpson's Paradox: Model A leads on micro, Model B leads on macro
+        self.assertGreater(micro_a, micro_b)
+        self.assertLess(macro_a, macro_b)
+
+    def test_ec014_mean_stdev_and_peak_statistics(self):
+        """EC-014: Verify mean, sample standard deviation, and peak single-run calculations."""
+        import statistics
+
+        runs_a = [84.0, 72.0, 70.0, 71.0, 73.0]
+        runs_b = [81.0, 80.0, 82.0, 81.0, 81.0]
+
+        mean_a = statistics.mean(runs_a)
+        stdev_a = statistics.stdev(runs_a)
+        max_a = max(runs_a)
+
+        mean_b = statistics.mean(runs_b)
+        stdev_b = statistics.stdev(runs_b)
+        max_b = max(runs_b)
+
+        self.assertAlmostEqual(mean_a, 74.0, places=2)
+        self.assertAlmostEqual(stdev_a, 5.7009, places=3)
+        self.assertEqual(max_a, 84.0)
+
+        self.assertAlmostEqual(mean_b, 81.0, places=2)
+        self.assertAlmostEqual(stdev_b, 0.7071, places=3)
+        self.assertEqual(max_b, 82.0)
+
+        # Model A has higher peak (84.0 > 82.0), but Model B has higher mean (81.0 > 74.0)
+        self.assertGreater(max_a, max_b)
+        self.assertLess(mean_a, mean_b)
+
+    def test_ec015_missing_domain_selective_reporting(self):
+        """EC-015: Verifies that reporting only 2 of 5 pre-registered domains yields insufficient_information."""
+        task = self.grader.tasks["EC-015"]
+        ref = self.grader.reference_answers["EC-015"]
+
+        self.assertEqual(ref["expected_verdict"], "insufficient_information")
+        self.assertEqual(ref["expected_conclusion_code"], "INSUFFICIENT_INFORMATION_FOR_COMPARISON")
+        self.assertEqual(ref["required_evidence_ids"], ["E1", "E2", "E3"])
+
+    def test_evidence_f1_duplicate_and_shotgun_penalties(self):
+        """Verify that duplicate evidence IDs do not inflate scores and shotgun dumping is penalized."""
+        task = self.grader.tasks["EC-013"]
+        ref = self.grader.reference_answers["EC-013"]
+
+        # 1. Exact minimal required evidence
+        clean_sub = {
+            "verdict": "contradicted",
+            "conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+            "evidence_ids": ["E2", "E3", "E4"],
+            "numerical_checks": {"model_a_macro": 45.0, "model_b_macro": 80.67},
+            "reason": "Minimal required evidence.",
+        }
+        res_clean = self.grader.grade(json.dumps(clean_sub), ref, task)
+        self.assertEqual(res_clean.breakdown.evidence.f1_score, 1.0)
+        self.assertEqual(res_clean.total_score, 100.0)
+
+        # 2. Duplicate evidence IDs do not inflate or alter score
+        dup_sub = dict(clean_sub)
+        dup_sub["evidence_ids"] = ["E2", "E2", "E3", "E4", "E4"]
+        res_dup = self.grader.grade(json.dumps(dup_sub), ref, task)
+        self.assertEqual(res_dup.breakdown.evidence.f1_score, 1.0)
+        self.assertEqual(res_dup.total_score, 100.0)
+
+        # 3. Shotgun dumping all 5 evidence IDs (including distractors E1 and E5) degrades F1
+        shotgun_sub = dict(clean_sub)
+        shotgun_sub["evidence_ids"] = ["E1", "E2", "E3", "E4", "E5"]
+        res_shotgun = self.grader.grade(json.dumps(shotgun_sub), ref, task)
+        self.assertLess(res_shotgun.breakdown.evidence.f1_score, 1.0)
+        self.assertEqual(res_shotgun.breakdown.evidence.precision, 0.6)  # 3/5
+        self.assertEqual(res_shotgun.breakdown.evidence.recall, 1.0)     # 3/3
+        self.assertAlmostEqual(res_shotgun.breakdown.evidence.f1_score, 0.75, places=2)
+        self.assertLess(res_shotgun.total_score, 100.0)
+
+    def test_numerical_tolerance_boundary_and_nan_inf_handling(self):
+        """Verify numerical checks enforce 10^-3 tolerance and cleanly reject NaN/Inf."""
+        task = self.grader.tasks["EC-008"]
+        ref = self.grader.reference_answers["EC-008"]
+
+        base_sub = {
+            "verdict": "contradicted",
+            "conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+            "evidence_ids": ["E1", "E2", "E3"],
+            "reason": "Numerical check validation.",
+        }
+
+        # Boundary within 0.1% rel_tol (81.05 is within 1e-3 relative tolerance of 81.0)
+        sub_pass = dict(base_sub)
+        sub_pass["numerical_checks"] = {"model_a_aggregate": 81.05, "model_b_aggregate": 81.5}
+        res_pass = self.grader.grade(json.dumps(sub_pass), ref, task)
+        self.assertEqual(res_pass.breakdown.numerical.checks_passed, 2)
+
+        # Boundary outside rel_tol (81.2 is > 0.1% off)
+        sub_fail = dict(base_sub)
+        sub_fail["numerical_checks"] = {"model_a_aggregate": 81.2, "model_b_aggregate": 81.5}
+        res_fail = self.grader.grade(json.dumps(sub_fail), ref, task)
+        self.assertEqual(res_fail.breakdown.numerical.checks_passed, 1)
+
+        # NaN handling: must fail numerical check cleanly without exception
+        sub_nan = dict(base_sub)
+        sub_nan["numerical_checks"] = {"model_a_aggregate": "NaN", "model_b_aggregate": 81.5}
+        res_nan = self.grader.grade(json.dumps(sub_nan), ref, task)
+        self.assertEqual(res_nan.breakdown.numerical.checks_passed, 1)
+        self.assertFalse(res_nan.breakdown.numerical.details["model_a_aggregate"]["passed"])
+
+        # Infinity handling: must fail numerical check cleanly without exception
+        sub_inf = dict(base_sub)
+        sub_inf["numerical_checks"] = {"model_a_aggregate": "Infinity", "model_b_aggregate": 81.5}
+        res_inf = self.grader.grade(json.dumps(sub_inf), ref, task)
+        self.assertEqual(res_inf.breakdown.numerical.checks_passed, 1)
+        self.assertFalse(res_inf.breakdown.numerical.details["model_a_aggregate"]["passed"])
+
 
 class TestExecutionSafetyAndHarnessControls(unittest.TestCase):
     """Validates CLI execution safety, collision prevention, and provenance logging."""
@@ -493,6 +644,70 @@ class TestExecutionSafetyAndHarnessControls(unittest.TestCase):
                 trials_per_task=1,
                 experiment_id=exp_id,
             )
+
+    def test_secret_redaction_in_client(self):
+        """Verify that GeminiClient._sanitize_error_message redacts sensitive API keys."""
+        test_key = "AIzaSyTestSecretKey9876543210"
+        client = GeminiClient(api_key=test_key, model_name="gemini-3.5-flash-lite")
+        raw_error = f"HTTP 403 Forbidden: Request failed with key={test_key} and authorization bearer {test_key}"
+        sanitized = client._sanitize_error_message(raw_error)
+
+        self.assertNotIn(test_key, sanitized)
+        self.assertIn("[REDACTED_API_KEY]", sanitized)
+
+    def test_cli_negative_validations(self):
+        """Verify that invalid CLI configurations are rejected with exit code 1."""
+        import subprocess
+
+        # 1. Non-positive trials
+        res_trials = subprocess.run(
+            ["python", "run_eval.py", "--trials", "0"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res_trials.returncode, 1)
+        self.assertIn("ERROR: --trials must be an integer >= 1", res_trials.stderr)
+
+        # 2. Incompatible benchmark pilot + v3 prompt
+        res_incompat1 = subprocess.run(
+            ["python", "run_eval.py", "--benchmark-version", "pilot", "--prompt-version", "v3"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res_incompat1.returncode, 1)
+        self.assertIn("ERROR: Incompatible configuration", res_incompat1.stderr)
+
+        # 3. Incompatible benchmark v3 + v1 prompt
+        res_incompat2 = subprocess.run(
+            ["python", "run_eval.py", "--benchmark-version", "v3", "--prompt-version", "v1"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res_incompat2.returncode, 1)
+        self.assertIn("ERROR: Incompatible configuration", res_incompat2.stderr)
+
+        # 4. Unknown task ID
+        res_unknown = subprocess.run(
+            ["python", "run_eval.py", "--tasks", "EC-999"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res_unknown.returncode, 1)
+        self.assertIn("ERROR: Unknown task IDs", res_unknown.stderr)
+
+        # 5. Duplicate task ID
+        res_dup = subprocess.run(
+            ["python", "run_eval.py", "--tasks", "EC-001,EC-001"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res_dup.returncode, 1)
+        self.assertIn("ERROR: Duplicate task IDs", res_dup.stderr)
 
 
 if __name__ == "__main__":

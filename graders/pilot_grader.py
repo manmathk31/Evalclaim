@@ -329,6 +329,15 @@ def evaluate_numerical(
         raw_val = normalized_model[norm_key]
         try:
             model_num = float(raw_val)
+            if not math.isfinite(model_num) or not math.isfinite(expected_num):
+                details[key] = {
+                    "expected": expected_num,
+                    "model_value": model_num,
+                    "passed": False,
+                    "reason": "Non-finite numeric value (NaN or Inf) provided",
+                }
+                continue
+
             passed = math.isclose(model_num, expected_num, rel_tol=1e-3, abs_tol=1e-3)
             if passed:
                 checks_passed += 1

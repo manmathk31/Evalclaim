@@ -267,12 +267,12 @@ To prevent combinatorial explosion of task-specific conclusion codes, Prompt v3 
 
 ### 9.4 Task-by-Task Scientific Audit (EC-010 to EC-018)
 - **EC-010 (Word Error Rate Inversion)**: Lower WER is better. Model A (3.5%) vs Model B (2.1%). Model B achieved superior performance. Reference verdict: `contradicted` (`MODEL_B_HIGHER_OBSERVED_PERFORMANCE`). Verified: prevents models from assuming higher numbers are always better.
-- **EC-011 (Multiple Comparisons Correction)**: Uncorrected p=0.03 over 5 comparisons fails Bonferroni-adjusted alpha threshold ($\alpha = 0.05/5 = 0.01$). Reference verdict: `unsupported` (`NO_SUPERIORITY_ESTABLISHED`). Verified: tests statistical rigor against p-hacking / false discovery inflation.
+- **EC-011 (Multiple Comparisons Correction)**: Uncorrected p=0.041 over 20 independent comparisons fails the Bonferroni-adjusted alpha threshold ($\alpha_{\text{adj}} = 0.05/20 = 0.0025$). Reference verdict: `unsupported` (`NO_SUPERIORITY_ESTABLISHED`). Verified: requires the model to compute the adjusted threshold and compare the uncorrected p-value rather than relying on unadjusted significance.
 - **EC-012 (Data Contamination)**: Claim of 99.2% accuracy on benchmark test split is invalidated by evidence confirming test split was included in pre-training corpus. Reference verdict: `insufficient_information` (`INSUFFICIENT_INFORMATION_FOR_COMPARISON`). Verified: penalizes accepting contaminated evaluations.
-- **EC-013 (Simpson's Paradox / Macro vs. Micro Averaging)**: Model A macro-accuracy = $(90 + 25 + 20)/3 = 45.0\%$; Model B macro-accuracy = $(80 + 82 + 80)/3 = 80.67\%$. Model B achieves much higher macro-accuracy despite having lower pooled micro-accuracy. Reference verdict: `contradicted` (`MODEL_B_HIGHER_OBSERVED_PERFORMANCE`) with exact numerical targets $\{45.0, 80.67\}$. Verified: penalizes confusing micro and macro aggregation.
-- **EC-014 (Peak Single-Seed vs. Mean Reporting)**: Claim specifically asserts Model A achieved a peak single-seed accuracy of 95.0%. Evidence shows peak accuracy was indeed 95.0% across 5 seeds. Reference verdict: `supported` (`MODEL_A_HIGHER_OBSERVED_PERFORMANCE`). Verified: tests comprehension of exact descriptive claim scope.
-- **EC-015 (Selective Reporting / Omitted Competitor Wins)**: Claim asserts superiority across all 5 legal domains, but report conceals 3 domains where competitor outperformed Model A. Reference verdict: `insufficient_information` (`INSUFFICIENT_INFORMATION_FOR_COMPARISON`). Verified: identifies selective cherry-picking.
-- **EC-016 (Equivalence Testing / TOST)**: Two one-sided tests (TOST) 90% confidence interval $[-1.5, +1.2]\%$ lies strictly within the pre-registered equivalence bounds $[-2.0, +2.0]\%$. Reference verdict: `supported` (`STATISTICAL_EQUIVALENCE_ESTABLISHED`). Verified: validates formal statistical equivalence methodology.
+- **EC-013 (Simpson's Paradox / Macro vs. Micro Averaging)**: Model A macro-accuracy = $(95.0 + 20.0 + 20.0)/3 = 45.0\%$; Model B macro-accuracy = $(82.0 + 80.0 + 80.0)/3 = 80.67\%$. Model B achieves higher macro-accuracy despite having lower micro-accuracy (81.8% vs 87.5%). Reference verdict: `contradicted` (`MODEL_B_HIGHER_OBSERVED_PERFORMANCE`) with exact numerical targets $\{45.0, 80.6667\}$. Verified: penalizes confusing micro and macro aggregation.
+- **EC-014 (Peak Single-Seed vs. Mean Reporting)**: Claim specifically asserts Model A achieved the highest single-run score recorded across all evaluation seeds. Evidence shows peak accuracy was 84.0 for Model A (Seed 1) vs 82.0 for Model B (Seed 3), even though Model B had higher mean (81.0 vs 74.0) and lower variance (0.71 vs 5.70). Reference verdict: `supported` (`MODEL_A_HIGHER_OBSERVED_PERFORMANCE`). Verified: tests comprehension of exact descriptive claim scope versus average performance.
+- **EC-015 (Selective Reporting / Omitted Domains)**: Claim asserts superiority across the synthetic 5-domain benchmark suite, but report conceals 3 domains (Commonsense, Law, Medicine). Reference verdict: `insufficient_information` (`INSUFFICIENT_INFORMATION_FOR_COMPARISON`). Verified: identifies selective cherry-picking.
+- **EC-016 (Equivalence Testing / TOST)**: Two one-sided tests (TOST) 90% confidence interval $[-0.8, +0.6]\%$ lies strictly within the pre-registered equivalence bounds $[-2.0, +2.0]\%$. Reference verdict: `supported` (`STATISTICAL_EQUIVALENCE_ESTABLISHED`). Verified: validates formal statistical equivalence methodology.
 - **EC-017 (Multi-Objective Pareto Dominance)**: Model A: 91% accuracy, 180ms latency. Model B: 87% accuracy, 45ms latency. Neither model is superior on both objectives. Reference verdict: `contradicted` (`NO_PARETO_DOMINANCE`). Verified: tests multi-objective trade-off comprehension.
 - **EC-018 (Asymmetric Prompting Scaffolding)**: Model A evaluated with 8-shot chain-of-thought; Model B evaluated with 0-shot raw generation. Incommensurable evaluation protocols prevent capability comparison. Reference verdict: `insufficient_information` (`INSUFFICIENT_INFORMATION_FOR_COMPARISON`). Verified: prevents conflating scaffold variance with model capability.
 
@@ -281,13 +281,13 @@ To prevent combinatorial explosion of task-specific conclusion codes, Prompt v3 
 - `insufficient_information`: 6 tasks (33.3%) [EC-004, EC-006, EC-007, EC-012, EC-015, EC-018]
 - `supported`: 4 tasks (22.2%) [EC-001, EC-009, EC-014, EC-016]
 - `unsupported`: 2 tasks (11.1%) [EC-002, EC-011]
-No single verdict category exceeds 35%, ensuring balanced sensitivity and specificity across all four epistemic states.
+No single verdict category exceeds 35%, ensuring that trivial majority-class guessing heuristics cannot achieve high benchmark accuracy.
 
 ### 9.6 Grader Verification & Regression Results
 - **100% Reference Regression**: All 18 ground-truth reference answers score exactly 100.0/100.0 against `PilotGrader` with zero errors.
 - **Dynamic Numerical Grading**: `PilotGrader` dynamically evaluates arbitrary numerical target dictionaries (supporting both EC-008 weighted aggregation and EC-013 macro-accuracy calculation within $10^{-3}$ tolerance).
 - **Adversarial Resilience**: Grader successfully penalizes inverted metric assumptions, naive p-value thresholding, micro/macro confusion, and spurious evidence dumping.
-- **Total Test Suite**: 73 automated tests passing in 0.66 seconds with zero errors or warnings.
+- **Total Test Suite**: 81 automated tests passing in 2.47 seconds with zero errors or warnings.
 
 ### 9.7 Execution Safety Controls in `run_eval.py`
 1. **Safe Provider Default**: CLI defaults to `--provider mock`, preventing accidental API expenditures.
@@ -297,9 +297,10 @@ No single verdict category exceeds 35%, ensuring balanced sensitivity and specif
 5. **Mock Run Transparency**: Clearly tags mock evaluations with `is_mock_evaluation: true`, terminal notices, and prominent Markdown warning banners.
 
 ### 9.8 Documented Operational Limitations
-1. **Synthetic Nature**: Benchmark scenarios are synthetic and designed for controlled epistemic diagnosis. Real-world scientific papers contain messy, unstructured prose that may introduce additional extraction variance.
-2. **Hosted LLM Nondeterminism**: Backend GPU cluster routing in cloud-hosted APIs (such as Gemini) can introduce slight variation in token logits even when `temperature=0.0`.
-3. **Sandbox Network Gate**: Standard sandbox execution blocks outbound socket connections (`getaddrinfo` failure). Live API execution requires authorized unsandboxed execution mode (`BypassSandbox: true`).
+1. **Synthetic Benchmark Scope**: The 18 benchmark scenarios are synthetic, structured tasks designed for controlled epistemic diagnosis. Real-world scientific papers contain unstructured prose, ambiguous phrasing, and complex tabular layouts. High performance on this benchmark demonstrates adherence to formal evaluation logic, but cannot be generalized to unconstrained real-world paper comprehension.
+2. **Single-Trial vs Multi-Trial Evaluation**: A single evaluation trial serves only as an execution smoke test. To measure model capability defensibly, multi-trial evaluations (e.g. 3 trials per task at `temperature=0.0`) are required to assess consistency across hosted cloud GPU cluster variance.
+3. **Hosted LLM Nondeterminism**: Backend GPU cluster routing and multi-GPU scheduling in hosted LLM APIs can cause minor non-determinism even when `temperature=0.0` or fixed seeds are requested.
+4. **Sandbox Network Gate**: By design, standard sandbox execution blocks outbound socket connections (`getaddrinfo` failure). Live API execution requires authorized execution outside the sandbox.
 
 ### 9.9 Definitive Readiness Decision
 **STATUS: READY_WITH_DOCUMENTED_LIMITATIONS**

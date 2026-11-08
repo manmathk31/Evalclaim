@@ -126,7 +126,7 @@
       "E3",
       "E4"
     ],
-    "reasoning": "Across 20 independent hypothesis tests, multiple-testing correction is mandatory. Under Bonferroni correction for 20 independent tests at family-wise alpha = 0.05, the required significance threshold is alpha_adjusted = 0.05 / 20 = 0.0025. Because the observed p-value of 0.041 on Task #14 exceeds 0.0025, statistical superiority across the suite is not established.",
+    "reasoning": "Across 20 independent hypothesis tests at family-wise alpha = 0.05, Bonferroni multiple-testing correction requires an adjusted significance threshold of alpha_adj = 0.05 / 20 = 0.0025. Because the observed uncorrected p-value of 0.041 on Benchmark #14 exceeds 0.0025, and all other 19 benchmarks showed non-significant differences (p > 0.15), statistical superiority across the evaluation suite is not established.",
     "numerical_checks": null
   },
   {
@@ -146,12 +146,11 @@
     "expected_verdict": "contradicted",
     "expected_conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
     "required_evidence_ids": [
-      "E1",
       "E2",
       "E3",
       "E4"
     ],
-    "reasoning": "Macro-average accuracy is the unweighted arithmetic mean across categories: (Acc_1 + Acc_2 + Acc_3) / 3. Model A macro-average is (95.0 + 20.0 + 20.0) / 3 = 135.0 / 3 = 45.0%. Model B macro-average is (82.0 + 80.0 + 80.0) / 3 = 242.0 / 3 = 80.6667%. Model B achieved the higher macro-average accuracy, contradicting the claim that Model A achieved the higher macro-average.",
+    "reasoning": "Macro-average accuracy is the unweighted arithmetic mean of per-category accuracies: (Acc_1 + Acc_2 + Acc_3) / 3. Model A macro-average is (95.0 + 20.0 + 20.0) / 3 = 135.0 / 3 = 45.0%. Model B macro-average is (82.0 + 80.0 + 80.0) / 3 = 242.0 / 3 = 80.6667%. Model B achieved the higher macro-average accuracy (80.67% vs 45.0%), contradicting the claim that Model A achieved the higher macro-average. Category sample counts (E1) and micro-average definition (E5) determine micro-accuracy (where Model A leads 87.5% to 81.8%), but are irrelevant to the claimed macro-average metric.",
     "numerical_checks": {
       "model_a_macro": 45.0,
       "model_b_macro": 80.6667
@@ -163,11 +162,9 @@
     "expected_conclusion_code": "MODEL_A_HIGHER_OBSERVED_PERFORMANCE",
     "required_evidence_ids": [
       "E1",
-      "E2",
-      "E3",
-      "E4"
+      "E2"
     ],
-    "reasoning": "The researcher's claim is strictly descriptive regarding the maximum single-run score recorded across all evaluation seeds. Model A achieved a peak score of 84.0 on Seed 1, whereas Model B's maximum was 82.0 on Seed 3. The descriptive peak claim is supported.",
+    "reasoning": "The researcher's claim is strictly descriptive regarding the maximum single-run score recorded across all evaluation seeds. From the seed observations in E1 and E2, Model A achieved a peak score of 84.0 on Seed 1, whereas Model B's maximum was 82.0 on Seed 3. Because 84.0 > 82.0, the peak single-run claim is supported. Summary statistics (mean 74.0 vs 81.0, std dev 5.70 vs 0.71 in E3/E4) reflect average performance, which was not the claimed metric.",
     "numerical_checks": null
   },
   {
@@ -179,7 +176,7 @@
       "E2",
       "E3"
     ],
-    "reasoning": "The claim asserts overall superiority across the official comprehensive benchmark suite, but results for 3 of the 5 pre-registered domains (Commonsense, Law, and Medicine) were omitted from the report. Selective partial reporting prevents verifying whether Model A outperformed Model B across the complete suite.",
+    "reasoning": "The claim asserts overall superiority across the synthetic comprehensive evaluation benchmark suite, but results for 3 of the 5 pre-registered domains (Commonsense, Law, and Medicine) were omitted from the report. Selective partial reporting prevents verifying whether Model A outperformed Model B across the complete suite.",
     "numerical_checks": null
   },
   {
@@ -188,11 +185,10 @@
     "expected_conclusion_code": "STATISTICAL_EQUIVALENCE_ESTABLISHED",
     "required_evidence_ids": [
       "E1",
-      "E2",
       "E3",
       "E4"
     ],
-    "reasoning": "In a pre-registered Two One-Sided Tests (TOST) equivalence trial with margin delta = [-2.0, +2.0] percentage points, the 90% confidence interval of [-0.8, +0.6] percentage points falls entirely inside the equivalence bounds. Statistical equivalence within the pre-registered margin is established.",
+    "reasoning": "In a pre-registered Two One-Sided Tests (TOST) equivalence trial with margin delta = [-2.0, +2.0] percentage points (E1), the 90% confidence interval of [-0.8, +0.6] percentage points (E3) falls entirely inside the equivalence bounds. Under TOST decision rules (E4), statistical equivalence within the pre-registered margin is established. The point estimate (E2) is not an inferential test, and the superiority CI spanning zero (E5) reflects lack of significant difference rather than equivalence.",
     "numerical_checks": null
   },
   {

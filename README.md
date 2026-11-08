@@ -171,8 +171,8 @@ Run the full offline test suite using Python's standard `unittest` framework (ze
 python -m unittest discover -s tests -v
 ```
 
-The test suite consists of **73 automated offline tests**:
-- **Expanded Suite Tests** (`tests/test_expanded_benchmark_v3.py` - 19 tests): Dataset integrity, schema compliance, 100% reference regression, prompt isolation, numerical adversarial tests (EC-008, EC-013), and scientific adversarial checks (EC-010 to EC-018).
+The test suite consists of **81 automated offline tests**:
+- **Expanded Suite Tests** (`tests/test_expanded_benchmark_v3.py` - 27 tests): Dataset integrity, schema compliance, 100% reference regression, prompt isolation, numerical adversarial tests (EC-008, EC-013), scientific adversarial checks (EC-010 to EC-018), Bonferroni boundaries, Simpson's paradox macro/micro reproducibility, multi-seed peak statistics, missing-domain selective reporting, duplicate evidence F1 invariance, shotgun evidence penalties, numerical tolerance boundaries (NaN/Inf), CLI negative validations, and secret redaction.
 - **Prompt Versioning & Provenance** (`tests/test_prompt_v2_and_versioning.py` - 14 tests): Version normalization, prompt loading, schema injection, zero reference leakage, and harness artifact provenance.
 - **Grader Core & Adversarial Tests** (`tests/test_pilot_grader.py` - 18 tests): Reference answers, score redistribution, $F_1$ evidence penalization, adversarial edge cases, malformed JSON, and descriptive sample assertions.
 - **Harness Crash-Resilience Tests** (`tests/test_eval_harness.py` - 11 tests): Task loading, prompt construction, valid/fenced/wrapped JSON responses, non-retry of invalid JSON, transient retry with backoff, timeout handling, and interrupted-run JSONL safety.

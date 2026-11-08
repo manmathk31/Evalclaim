@@ -199,8 +199,11 @@ class GeminiClient:
         # 3. Live call with retries
         last_error_msg: Optional[str] = None
         attempt_history: List[Dict[str, Any]] = []
+        max_attempts = cfg.max_retries
+        attempt = 0
 
-        for attempt in range(1, cfg.max_retries + 1):
+        while attempt < max_attempts:
+            attempt += 1
             t_attempt_start = time.perf_counter()
             try:
                 if self._sdk_client is not None:
@@ -238,6 +241,16 @@ class GeminiClient:
                 last_error_msg = err_str
 
                 is_transient = self._is_transient_error(exc)
+                is_rate_limit = False
+                if isinstance(exc, urllib.error.HTTPError) and exc.code == 429:
+                    is_rate_limit = True
+                elif "429" in err_str or "resource_exhausted" in err_str.lower() or "rate limit" in err_str.lower():
+                    is_rate_limit = True
+
+                # If rate limited (429), allow up to 5 attempts to let rolling quota window reset
+                if is_rate_limit and max_attempts < 5:
+                    max_attempts = 5
+
                 attempt_history.append({
                     "attempt": attempt,
                     "latency_ms": attempt_latency_ms,
@@ -245,10 +258,13 @@ class GeminiClient:
                     "error": err_str,
                 })
 
-                if not is_transient or attempt >= cfg.max_retries:
+                if not is_transient or attempt >= max_attempts:
                     break
 
-                sleep_time = cfg.retry_delay_seconds * (2 ** (attempt - 1))
+                if is_rate_limit and cfg.retry_delay_seconds >= 0.1:
+                    sleep_time = max(20.0, cfg.retry_delay_seconds * (2 ** (attempt - 1)))
+                else:
+                    sleep_time = cfg.retry_delay_seconds * (2 ** (attempt - 1))
                 time.sleep(sleep_time)
 
         total_latency_ms = round((time.perf_counter() - total_start) * 1000.0, 2)
