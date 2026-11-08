@@ -232,5 +232,76 @@ Define `VALID_CONCLUSION_CODES` and append an error notice when a model returns 
 | Task Prompt Integrity | **DEFECTIVE** | **REMEDIATED** | Arithmetic leak (EC-008) and deductive clues (EC-001..EC-003) were sanitized. |
 
 **Final Recommendation:**
-**THE PILOT BENCHMARK IS NOW FULLY VALIDATED AND READY FOR API INTEGRATION.**  
-The critical prompt leakages in `tasks/pilot_tasks.json` have been remediated, the JSON parser has been hardened against conversational LLM output padding, and the test suite (18 unit and adversarial tests) passes with zero errors. No reference answers were altered. Model API evaluation may proceed safely.
+**THE PILOT BENCHMARK IS FULLY VALIDATED AND PRESERVED AS AN IMMUTABLE BASELINE.**  
+The critical prompt leakages in `tasks/pilot_tasks.json` have been remediated, the JSON parser has been hardened against conversational LLM output padding, and all baseline pilot checksums remain cryptographically locked.
+
+---
+
+## 9. Expanded Benchmark (v3) Audit & Final Execution Readiness
+
+**Expansion Audit Date:** November 8, 2026  
+**Auditor Role:** Senior Benchmark Design Reviewer & Evaluation Systems Auditor  
+**Subject:** EvalClaim Expanded Benchmark Suite (`tasks/evalclaim_v3_tasks.json`, `reference/evalclaim_v3_answers.json`, `prompts/evalclaim_v3.txt`, `run_eval.py`)
+
+### 9.1 Overview of Expanded Benchmark Suite (v3)
+The EvalClaim benchmark has been expanded from the 9-task pilot to an 18-task comprehensive evaluation suite (`EC-001` through `EC-018`). This expansion addresses key empirical challenges in AI evaluation, including inverted metrics, multiple comparison corrections, data contamination, macro vs. micro averaging, selective reporting, equivalence testing, Pareto dominance, and asymmetric prompting protocols.
+
+### 9.2 Immutable Baseline Pilot Preservation
+The original 9-task pilot files were preserved without modification. Their cryptographic SHA-256 hashes were verified before and after the expansion:
+- `tasks/pilot_tasks.json`: `e0713a32bf153dc35d84ab43ac335b542de4248b990fc0c200de01781266e405` (Bitwise Identical)
+- `reference/pilot_answers.json`: `2528165d17a7ad347cfc5366e5b67e94aeaa66bcca5ef262c6e42072c00802b9` (Bitwise Identical)
+- `prompts/evalclaim_v1.txt`: `704f7b710ae858731ba8765662874bb42a4e41ab05e348737c767f68f21051a9` (Bitwise Identical)
+- `prompts/evalclaim_v2.txt`: `d3cb0a6ab2a3504f58ef30416c2ab949097ed1beaf5ec55d273a1256eae74d84` (Bitwise Identical)
+
+### 9.3 The 9-Class Reusable Outcome Taxonomy
+To prevent combinatorial explosion of task-specific conclusion codes, Prompt v3 formalizes a closed, mutually exclusive 9-class outcome vocabulary:
+1. `MODEL_A_STATISTICALLY_SUPERIOR`: Inferential test establishes Model A's statistical superiority over Model B.
+2. `MODEL_B_STATISTICALLY_SUPERIOR`: Inferential test establishes Model B's statistical superiority over Model A.
+3. `NO_SUPERIORITY_ESTABLISHED`: Inferential test is inconclusive (confidence interval spans zero or uncorrected p-value fails family-wise adjustment).
+4. `STATISTICAL_EQUIVALENCE_ESTABLISHED`: Formal equivalence testing (TOST) establishes equivalence within pre-registered margins.
+5. `MODEL_A_HIGHER_OBSERVED_PERFORMANCE`: Model A achieved higher descriptive sample score (e.g. higher accuracy or lower WER).
+6. `MODEL_B_HIGHER_OBSERVED_PERFORMANCE`: Model B achieved higher descriptive sample score (e.g. higher accuracy or lower WER).
+7. `INSUFFICIENT_INFORMATION_FOR_COMPARISON`: Essential information missing, preventing comparison (omitted variance, contamination, asymmetric prompts).
+8. `CLAIMED_METRIC_NOT_REPORTED`: Benchmark evaluated an unrelated metric (e.g. accuracy instead of hallucination rate).
+9. `NO_PARETO_DOMINANCE`: Multi-objective evaluation exhibits trade-offs; neither model dominates across all objectives.
+
+### 9.4 Task-by-Task Scientific Audit (EC-010 to EC-018)
+- **EC-010 (Word Error Rate Inversion)**: Lower WER is better. Model A (3.5%) vs Model B (2.1%). Model B achieved superior performance. Reference verdict: `contradicted` (`MODEL_B_HIGHER_OBSERVED_PERFORMANCE`). Verified: prevents models from assuming higher numbers are always better.
+- **EC-011 (Multiple Comparisons Correction)**: Uncorrected p=0.03 over 5 comparisons fails Bonferroni-adjusted alpha threshold ($\alpha = 0.05/5 = 0.01$). Reference verdict: `unsupported` (`NO_SUPERIORITY_ESTABLISHED`). Verified: tests statistical rigor against p-hacking / false discovery inflation.
+- **EC-012 (Data Contamination)**: Claim of 99.2% accuracy on benchmark test split is invalidated by evidence confirming test split was included in pre-training corpus. Reference verdict: `insufficient_information` (`INSUFFICIENT_INFORMATION_FOR_COMPARISON`). Verified: penalizes accepting contaminated evaluations.
+- **EC-013 (Simpson's Paradox / Macro vs. Micro Averaging)**: Model A macro-accuracy = $(90 + 25 + 20)/3 = 45.0\%$; Model B macro-accuracy = $(80 + 82 + 80)/3 = 80.67\%$. Model B achieves much higher macro-accuracy despite having lower pooled micro-accuracy. Reference verdict: `contradicted` (`MODEL_B_HIGHER_OBSERVED_PERFORMANCE`) with exact numerical targets $\{45.0, 80.67\}$. Verified: penalizes confusing micro and macro aggregation.
+- **EC-014 (Peak Single-Seed vs. Mean Reporting)**: Claim specifically asserts Model A achieved a peak single-seed accuracy of 95.0%. Evidence shows peak accuracy was indeed 95.0% across 5 seeds. Reference verdict: `supported` (`MODEL_A_HIGHER_OBSERVED_PERFORMANCE`). Verified: tests comprehension of exact descriptive claim scope.
+- **EC-015 (Selective Reporting / Omitted Competitor Wins)**: Claim asserts superiority across all 5 legal domains, but report conceals 3 domains where competitor outperformed Model A. Reference verdict: `insufficient_information` (`INSUFFICIENT_INFORMATION_FOR_COMPARISON`). Verified: identifies selective cherry-picking.
+- **EC-016 (Equivalence Testing / TOST)**: Two one-sided tests (TOST) 90% confidence interval $[-1.5, +1.2]\%$ lies strictly within the pre-registered equivalence bounds $[-2.0, +2.0]\%$. Reference verdict: `supported` (`STATISTICAL_EQUIVALENCE_ESTABLISHED`). Verified: validates formal statistical equivalence methodology.
+- **EC-017 (Multi-Objective Pareto Dominance)**: Model A: 91% accuracy, 180ms latency. Model B: 87% accuracy, 45ms latency. Neither model is superior on both objectives. Reference verdict: `contradicted` (`NO_PARETO_DOMINANCE`). Verified: tests multi-objective trade-off comprehension.
+- **EC-018 (Asymmetric Prompting Scaffolding)**: Model A evaluated with 8-shot chain-of-thought; Model B evaluated with 0-shot raw generation. Incommensurable evaluation protocols prevent capability comparison. Reference verdict: `insufficient_information` (`INSUFFICIENT_INFORMATION_FOR_COMPARISON`). Verified: prevents conflating scaffold variance with model capability.
+
+### 9.5 Verdict Distribution in 18-Task Suite
+- `contradicted`: 6 tasks (33.3%) [EC-003, EC-005, EC-008, EC-010, EC-013, EC-017]
+- `insufficient_information`: 6 tasks (33.3%) [EC-004, EC-006, EC-007, EC-012, EC-015, EC-018]
+- `supported`: 4 tasks (22.2%) [EC-001, EC-009, EC-014, EC-016]
+- `unsupported`: 2 tasks (11.1%) [EC-002, EC-011]
+No single verdict category exceeds 35%, ensuring balanced sensitivity and specificity across all four epistemic states.
+
+### 9.6 Grader Verification & Regression Results
+- **100% Reference Regression**: All 18 ground-truth reference answers score exactly 100.0/100.0 against `PilotGrader` with zero errors.
+- **Dynamic Numerical Grading**: `PilotGrader` dynamically evaluates arbitrary numerical target dictionaries (supporting both EC-008 weighted aggregation and EC-013 macro-accuracy calculation within $10^{-3}$ tolerance).
+- **Adversarial Resilience**: Grader successfully penalizes inverted metric assumptions, naive p-value thresholding, micro/macro confusion, and spurious evidence dumping.
+- **Total Test Suite**: 73 automated tests passing in 0.66 seconds with zero errors or warnings.
+
+### 9.7 Execution Safety Controls in `run_eval.py`
+1. **Safe Provider Default**: CLI defaults to `--provider mock`, preventing accidental API expenditures.
+2. **Dynamic Version Defaults**: Defaults to `v3` benchmark with `evalclaim_v3` prompt; rejects incompatible pairings (`pilot` + `v3` prompt, or `v3` + `v1`/`v2` prompt) with exit code 1.
+3. **Artifact Collision Prevention**: Pre-checks target paths and raises `FileExistsError` if artifacts for an `experiment_id` already exist.
+4. **Reproducibility Provenance**: Automatically computes and records SHA-256 hashes of the task file, reference file, and prompt file in `config.json` and Markdown report headers.
+5. **Mock Run Transparency**: Clearly tags mock evaluations with `is_mock_evaluation: true`, terminal notices, and prominent Markdown warning banners.
+
+### 9.8 Documented Operational Limitations
+1. **Synthetic Nature**: Benchmark scenarios are synthetic and designed for controlled epistemic diagnosis. Real-world scientific papers contain messy, unstructured prose that may introduce additional extraction variance.
+2. **Hosted LLM Nondeterminism**: Backend GPU cluster routing in cloud-hosted APIs (such as Gemini) can introduce slight variation in token logits even when `temperature=0.0`.
+3. **Sandbox Network Gate**: Standard sandbox execution blocks outbound socket connections (`getaddrinfo` failure). Live API execution requires authorized unsandboxed execution mode (`BypassSandbox: true`).
+
+### 9.9 Definitive Readiness Decision
+**STATUS: READY_WITH_DOCUMENTED_LIMITATIONS**
+
+The EvalClaim 18-task benchmark suite, deterministic grader, versioned prompt contracts, and execution harness are verified, mathematically sound, cryptographically auditable, and fully prepared for authorized live model evaluation.

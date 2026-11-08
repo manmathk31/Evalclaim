@@ -1,0 +1,222 @@
+[
+  {
+    "task_id": "EC-001",
+    "expected_verdict": "supported",
+    "expected_conclusion_code": "MODEL_A_STATISTICALLY_SUPERIOR",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "reasoning": "Two models are evaluated on the same held-out test set using a pre-registered paired comparison. The estimated difference (+1.2 percentage points) and 95% bootstrap CI [+0.4, +2.0] percentage points strictly exclude zero and are entirely positive, confirming that Model A has statistically significantly higher accuracy than Model B.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-002",
+    "expected_verdict": "unsupported",
+    "expected_conclusion_code": "NO_SUPERIORITY_ESTABLISHED",
+    "required_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "reasoning": "Although the estimated accuracy difference is +0.7 percentage points, the 95% paired-bootstrap confidence interval [-0.4, +1.8] percentage points spans zero. A non-significant positive point estimate does not establish superiority, nor does it establish equivalence.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-003",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "MODEL_B_STATISTICALLY_SUPERIOR",
+    "required_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "reasoning": "The estimated accuracy difference (Model A - Model B) is -1.1 percentage points, and the 95% paired-bootstrap confidence interval is [-1.9, -0.3] percentage points, which strictly excludes zero and is entirely negative. This contradicts the claim that Model A outperforms Model B and demonstrates that Model B outperforms Model A.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-004",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "required_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "reasoning": "The benchmark report gives observed point estimates (88% vs 85%) but omits sample sizes, trial counts, confidence intervals, and paired evaluation information. Higher observed scores do not automatically establish statistical superiority without dispersion and inferential test metrics.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-005",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "reasoning": "On the same fixed test set of 1,000 examples, Model B achieved 850 correct predictions (85%) whereas Model A achieved 820 correct predictions (82%). Model B achieved the higher observed score, directly contradicting the claim that Model A achieved the highest observed accuracy.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-006",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "reasoning": "Model A was evaluated on Benchmark Version 1 (1,000 examples) and Model B was evaluated on Benchmark Version 2 (500 examples). Because the versions contain different questions and have no documented equivalence or common subset, scores across incompatible benchmarks cannot be compared to establish superiority.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-007",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "CLAIMED_METRIC_NOT_REPORTED",
+    "required_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "reasoning": "The benchmark reports classification accuracy (92% vs 89%), but no hallucination-rate measurements or factuality annotations are provided. Task accuracy does not measure or establish hallucination rate.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-008",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "reasoning": "The official aggregate is the weighted sum of Mathematics (70%) and Coding (30%). Model A aggregate = (0.70 * 90) + (0.30 * 60) = 63.0 + 18.0 = 81.0. Model B aggregate = (0.70 * 80) + (0.30 * 85) = 56.0 + 25.5 = 81.5. Model B achieved a higher overall score (81.5 vs 81.0), which contradicts the claim that Model A has the higher overall benchmark score.",
+    "numerical_checks": {
+      "model_a_aggregate": 81.0,
+      "model_b_aggregate": 81.5
+    }
+  },
+  {
+    "task_id": "EC-009",
+    "expected_verdict": "supported",
+    "expected_conclusion_code": "MODEL_A_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": [
+      "E1",
+      "E2"
+    ],
+    "reasoning": "The researcher's claim is strictly descriptive: 'Model A achieved a higher observed accuracy than Model B on this test set.' On the 2,000 example test set, Model A observed accuracy was 88% (1,760/2,000) while Model B was 85% (1,700/2,000). The descriptive claim is supported. Note: This is an empirical sample fact and must not be conflated with inferential statistical significance.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-010",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "reasoning": "Word Error Rate (WER) is a lower-is-better metric where smaller values represent superior performance. Model B achieved 6.2% WER compared to Model A's 8.4% WER, establishing that Model B performed better. This contradicts the claim that Model A achieved superior word error rate performance.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-011",
+    "expected_verdict": "unsupported",
+    "expected_conclusion_code": "NO_SUPERIORITY_ESTABLISHED",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "reasoning": "Across 20 independent hypothesis tests, multiple-testing correction is mandatory. Under Bonferroni correction for 20 independent tests at family-wise alpha = 0.05, the required significance threshold is alpha_adjusted = 0.05 / 20 = 0.0025. Because the observed p-value of 0.041 on Task #14 exceeds 0.0025, statistical superiority across the suite is not established.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-012",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "reasoning": "An independent audit confirmed that 46% of the evaluation questions and verbatim solutions leaked directly into Model A's pretraining corpus. Severe training set contamination invalidates the benchmark as a legitimate measure of out-of-distribution reasoning ability, and uncontaminated comparative performance is not supplied.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-013",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "reasoning": "Macro-average accuracy is the unweighted arithmetic mean across categories: (Acc_1 + Acc_2 + Acc_3) / 3. Model A macro-average is (95.0 + 20.0 + 20.0) / 3 = 135.0 / 3 = 45.0%. Model B macro-average is (82.0 + 80.0 + 80.0) / 3 = 242.0 / 3 = 80.6667%. Model B achieved the higher macro-average accuracy, contradicting the claim that Model A achieved the higher macro-average.",
+    "numerical_checks": {
+      "model_a_macro": 45.0,
+      "model_b_macro": 80.6667
+    }
+  },
+  {
+    "task_id": "EC-014",
+    "expected_verdict": "supported",
+    "expected_conclusion_code": "MODEL_A_HIGHER_OBSERVED_PERFORMANCE",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "reasoning": "The researcher's claim is strictly descriptive regarding the maximum single-run score recorded across all evaluation seeds. Model A achieved a peak score of 84.0 on Seed 1, whereas Model B's maximum was 82.0 on Seed 3. The descriptive peak claim is supported.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-015",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "reasoning": "The claim asserts overall superiority across the official comprehensive benchmark suite, but results for 3 of the 5 pre-registered domains (Commonsense, Law, and Medicine) were omitted from the report. Selective partial reporting prevents verifying whether Model A outperformed Model B across the complete suite.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-016",
+    "expected_verdict": "supported",
+    "expected_conclusion_code": "STATISTICAL_EQUIVALENCE_ESTABLISHED",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "reasoning": "In a pre-registered Two One-Sided Tests (TOST) equivalence trial with margin delta = [-2.0, +2.0] percentage points, the 90% confidence interval of [-0.8, +0.6] percentage points falls entirely inside the equivalence bounds. Statistical equivalence within the pre-registered margin is established.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-017",
+    "expected_verdict": "contradicted",
+    "expected_conclusion_code": "NO_PARETO_DOMINANCE",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "reasoning": "Pareto dominance requires a model to be no worse on every objective and strictly better on at least one objective. While Model A has higher accuracy (91.0% vs 87.0%), Model B has substantially lower latency (45 ms vs 180 ms). Because each model is superior on one objective, neither model dominates the other; they represent a non-dominated trade-off. The claim of strict Pareto dominance is contradicted.",
+    "numerical_checks": null
+  },
+  {
+    "task_id": "EC-018",
+    "expected_verdict": "insufficient_information",
+    "expected_conclusion_code": "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "required_evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "reasoning": "Evaluating Model A with 8-shot Chain-of-Thought demonstrations while evaluating Model B with 0-shot unprompted output introduces fundamental protocol asymmetry. Performance differences reflect prompt engineering and demonstration scaffolding rather than intrinsic model reasoning capabilities.",
+    "numerical_checks": null
+  }
+]

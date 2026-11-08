@@ -15,15 +15,18 @@ from typing import Any, Dict, List, Optional, Union
 DEFAULT_PROMPT_VERSION = "evalclaim_v1"
 PROMPT_VERSION_V1 = "evalclaim_v1"
 PROMPT_VERSION_V2 = "evalclaim_v2"
+PROMPT_VERSION_V3 = "evalclaim_v3"
 
 SUPPORTED_PROMPT_VERSIONS: Dict[str, str] = {
     "v1": PROMPT_VERSION_V1,
     "evalclaim_v1": PROMPT_VERSION_V1,
     "v2": PROMPT_VERSION_V2,
     "evalclaim_v2": PROMPT_VERSION_V2,
+    "v3": PROMPT_VERSION_V3,
+    "evalclaim_v3": PROMPT_VERSION_V3,
 }
 
-# The canonical 9-member conclusion code vocabulary for EvalClaim
+# The canonical 9-member conclusion code vocabulary for EvalClaim Pilot v2
 V2_CONCLUSION_CODES: List[str] = [
     "A_BETTER",
     "B_BETTER",
@@ -34,6 +37,19 @@ V2_CONCLUSION_CODES: List[str] = [
     "CANNOT_COMPARE",
     "METRIC_NOT_REPORTED",
     "B_HAS_HIGHER_AGGREGATE",
+]
+
+# The reusable 9-member outcome taxonomy for EvalClaim v3
+V3_CONCLUSION_CODES: List[str] = [
+    "MODEL_A_STATISTICALLY_SUPERIOR",
+    "MODEL_B_STATISTICALLY_SUPERIOR",
+    "NO_SUPERIORITY_ESTABLISHED",
+    "STATISTICAL_EQUIVALENCE_ESTABLISHED",
+    "MODEL_A_HIGHER_OBSERVED_PERFORMANCE",
+    "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "CLAIMED_METRIC_NOT_REPORTED",
+    "NO_PARETO_DOMINANCE",
 ]
 
 
@@ -113,8 +129,20 @@ class PromptLoader:
         claim = task.get("researcher_claim", "").strip()
         evidence_items: List[Dict[str, str]] = task.get("evidence_items", [])
 
-        # Schema construction: v1 preserves exact raw schema; v2 injects conclusion enum
-        if canonical_version == PROMPT_VERSION_V2:
+        # Schema construction: v1 preserves exact raw schema; v2/v3 inject conclusion enum
+        if canonical_version == PROMPT_VERSION_V3:
+            output_schema = copy.deepcopy(task.get("expected_output_schema", {}))
+            properties = output_schema.get("properties")
+            if isinstance(properties, dict):
+                if "conclusion_code" in properties and isinstance(properties["conclusion_code"], dict):
+                    properties["conclusion_code"]["type"] = "string"
+                    properties["conclusion_code"]["enum"] = list(V3_CONCLUSION_CODES)
+                if "numerical_checks" not in properties:
+                    properties["numerical_checks"] = {
+                        "type": "object",
+                        "description": "Optional numerical calculation checks if required by task; empty object otherwise.",
+                    }
+        elif canonical_version == PROMPT_VERSION_V2:
             output_schema = copy.deepcopy(task.get("expected_output_schema", {}))
             properties = output_schema.get("properties")
             if isinstance(properties, dict):

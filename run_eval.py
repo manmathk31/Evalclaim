@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -73,6 +74,7 @@ class EvaluationHarness:
         client: GeminiClient,
         task_ids: Optional[Sequence[str]] = None,
         trials_per_task: int = 1,
+        benchmark_version: str = "v3",
         prompt_version: str = DEFAULT_PROMPT_VERSION,
         config: Optional[GenerationConfig] = None,
         experiment_id: Optional[str] = None,
@@ -101,13 +103,40 @@ class EvaluationHarness:
         summary_file = self.results_dir / f"{exp_id}_summary.json"
         report_file = self.results_dir / f"{exp_id}_report.md"
 
+        # Artifact collision prevention: abort if experiment ID already exists
+        for artifact_path in [config_file, trials_file, summary_file, report_file, transcripts_file]:
+            if artifact_path.exists():
+                raise FileExistsError(
+                    f"Experiment artifact already exists at '{artifact_path}'. "
+                    f"Aborting experiment '{exp_id}' to prevent collision."
+                )
+
+        def compute_file_sha256(filepath: Union[str, Path]) -> str:
+            p = Path(filepath)
+            if not p.is_file():
+                return "FILE_NOT_FOUND"
+            with open(p, "rb") as f:
+                return hashlib.sha256(f.read()).hexdigest()
+
+        prompt_file = self.prompt_loader.prompts_dir / f"{canonical_prompt_version}.txt"
+        task_path = self.grader.tasks_path
+        ref_path = self.grader.reference_answers_path
+
         # Record experiment configuration
         exp_metadata = {
             "experiment_id": exp_id,
             "start_time_utc": datetime.now(timezone.utc).isoformat(),
-            "model_provider": client.mock_handler and "mock" or "gemini",
+            "model_provider": "mock" if client.mock_handler else "gemini",
+            "is_mock_evaluation": bool(client.mock_handler),
             "exact_model_identifier": client.model_name,
+            "benchmark_version": benchmark_version,
             "prompt_version": canonical_prompt_version,
+            "task_file": str(task_path.relative_to(PROJECT_ROOT) if task_path.is_relative_to(PROJECT_ROOT) else task_path),
+            "task_file_sha256": compute_file_sha256(task_path),
+            "reference_file": str(ref_path.relative_to(PROJECT_ROOT) if ref_path.is_relative_to(PROJECT_ROOT) else ref_path),
+            "reference_file_sha256": compute_file_sha256(ref_path),
+            "prompt_file": f"prompts/{canonical_prompt_version}.txt",
+            "prompt_file_sha256": compute_file_sha256(prompt_file),
             "tasks_selected": selected_task_ids,
             "trials_per_task": trials_per_task,
             "total_planned_evaluations": len(selected_task_ids) * trials_per_task,
@@ -287,12 +316,20 @@ class EvaluationHarness:
         lines = []
         lines.append(f"# EvalClaim Experiment Report: {metadata['experiment_id']}")
         lines.append("")
+        if metadata.get("is_mock_evaluation"):
+            lines.append("> [!WARNING]")
+            lines.append("> **MOCK EVALUATION**: This run was executed using a synthetic mock provider. Results do NOT reflect actual LLM performance.")
+            lines.append("")
+        lines.append(f"- **Benchmark Version**: `{metadata.get('benchmark_version', 'unknown')}`")
         lines.append(f"- **Model**: `{metadata['exact_model_identifier']}` ({metadata['model_provider']})")
         lines.append(f"- **Prompt Version**: `{metadata['prompt_version']}`")
         lines.append(f"- **Temperature**: `{metadata['generation_config']['temperature']}`")
         lines.append(f"- **Seed**: `{metadata['generation_config'].get('seed')}`")
         lines.append(f"- **Total Trials**: {summary['total_trials_completed']}")
         lines.append(f"- **Timestamp (UTC)**: {metadata['start_time_utc']}")
+        lines.append(f"- **Task File**: `{metadata.get('task_file')}` (SHA-256: `{metadata.get('task_file_sha256', '')[:16]}...`)")
+        lines.append(f"- **Reference File**: `{metadata.get('reference_file')}` (SHA-256: `{metadata.get('reference_file_sha256', '')[:16]}...`)")
+        lines.append(f"- **Prompt File**: `{metadata.get('prompt_file')}` (SHA-256: `{metadata.get('prompt_file_sha256', '')[:16]}...`)")
         lines.append("")
         lines.append("## Overall Performance")
         lines.append("")
@@ -321,15 +358,22 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--provider",
         type=str,
-        default="gemini",
-        choices=["gemini", "mock"],
-        help="Model API provider to evaluate.",
+        default="mock",
+        choices=["mock", "gemini"],
+        help="Model provider to evaluate ('mock' for zero-cost offline validation, 'gemini' for live API calls).",
     )
     parser.add_argument(
         "--model",
         type=str,
         default=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         help="Exact model identifier to evaluate.",
+    )
+    parser.add_argument(
+        "--benchmark-version",
+        type=str,
+        default="v3",
+        choices=["pilot", "v3"],
+        help="Benchmark suite version ('pilot' for 9-task baseline, 'v3' for 18-task expanded suite).",
     )
     parser.add_argument(
         "--tasks",
@@ -341,7 +385,7 @@ def parse_args() -> argparse.Namespace:
         "--trials",
         type=int,
         default=1,
-        help="Number of trials / repetitions per task.",
+        help="Number of trials / repetitions per task (must be >= 1).",
     )
     parser.add_argument(
         "--temperature",
@@ -370,14 +414,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--prompt-version",
         type=str,
-        default=DEFAULT_PROMPT_VERSION,
-        choices=["v1", "v2", "evalclaim_v1", "evalclaim_v2"],
-        help="Prompt version identifier ('v1', 'v2', 'evalclaim_v1', 'evalclaim_v2'). Default: evalclaim_v1.",
+        default=None,
+        choices=["v1", "v2", "v3", "evalclaim_v1", "evalclaim_v2", "evalclaim_v3"],
+        help="Prompt contract version. Defaults dynamically to 'v3' for benchmark v3, and 'v2' for pilot.",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Perform a mock dry run without making live network API calls.",
+        help="Perform a mock dry run without making live network API calls (alias for --provider mock).",
     )
     return parser.parse_args()
 
@@ -386,13 +430,81 @@ def main() -> None:
     load_dotenv()
     args = parse_args()
 
-    # Determine tasks to run
-    if args.tasks.lower() == "all":
-        selected_tasks = None
-    else:
-        selected_tasks = [t.strip().upper() for t in args.tasks.split(",") if t.strip()]
+    # Validate trials count
+    if args.trials <= 0:
+        sys.stderr.write(f"ERROR: --trials must be an integer >= 1 (received {args.trials}).\n")
+        sys.exit(1)
 
-    # Setup config
+    # Resolve benchmark dataset paths and default prompt version
+    if args.benchmark_version == "v3":
+        tasks_path = PROJECT_ROOT / "tasks" / "evalclaim_v3_tasks.json"
+        reference_path = PROJECT_ROOT / "reference" / "evalclaim_v3_answers.json"
+        default_prompt = "evalclaim_v3"
+    elif args.benchmark_version == "pilot":
+        tasks_path = PROJECT_ROOT / "tasks" / "pilot_tasks.json"
+        reference_path = PROJECT_ROOT / "reference" / "pilot_answers.json"
+        default_prompt = "evalclaim_v2"
+    else:
+        sys.stderr.write(f"ERROR: Unsupported benchmark version '{args.benchmark_version}'.\n")
+        sys.exit(1)
+
+    # Resolve and validate prompt version
+    if args.prompt_version is None:
+        resolved_prompt = default_prompt
+    else:
+        resolved_prompt = normalize_prompt_version(args.prompt_version)
+
+    # Incompatibility checks between benchmark suite and prompt version
+    if args.benchmark_version == "pilot" and resolved_prompt == "evalclaim_v3":
+        sys.stderr.write(
+            "ERROR: Incompatible configuration: benchmark 'pilot' (9 tasks) cannot be paired with "
+            "prompt 'evalclaim_v3' (which uses the 9-class v3 outcome taxonomy). "
+            "Use prompt 'v2' or 'v1' for pilot.\n"
+        )
+        sys.exit(1)
+    if args.benchmark_version == "v3" and resolved_prompt in ["evalclaim_v1", "evalclaim_v2"]:
+        sys.stderr.write(
+            f"ERROR: Incompatible configuration: expanded benchmark 'v3' (18 tasks) cannot be paired with "
+            f"legacy prompt '{resolved_prompt}' (which lacks the 9-class outcome taxonomy). "
+            f"Use prompt 'v3' for benchmark v3.\n"
+        )
+        sys.exit(1)
+
+    # Initialize evaluation harness with resolved paths
+    harness = EvaluationHarness(tasks_path=tasks_path, reference_path=reference_path)
+    available_tasks = harness.grader.tasks
+
+    # Determine and validate task selection strictly
+    if args.tasks.strip().lower() == "all":
+        selected_tasks = sorted(list(available_tasks.keys()))
+    else:
+        raw_tokens = [t.strip().upper() for t in args.tasks.split(",") if t.strip()]
+        if not raw_tokens:
+            sys.stderr.write("ERROR: --tasks argument was provided but contained no valid task IDs.\n")
+            sys.exit(1)
+
+        # Check for duplicates
+        seen_tasks = set()
+        duplicates = []
+        for t in raw_tokens:
+            if t in seen_tasks:
+                duplicates.append(t)
+            seen_tasks.add(t)
+        if duplicates:
+            sys.stderr.write(f"ERROR: Duplicate task IDs specified in --tasks: {duplicates}\n")
+            sys.exit(1)
+
+        # Check for unknown task IDs
+        unknown_tasks = [t for t in raw_tokens if t not in available_tasks]
+        if unknown_tasks:
+            sys.stderr.write(
+                f"ERROR: Unknown task IDs: {unknown_tasks}. "
+                f"Available tasks in benchmark '{args.benchmark_version}': {sorted(list(available_tasks.keys()))}\n"
+            )
+            sys.exit(1)
+        selected_tasks = raw_tokens
+
+    # Setup GenerationConfig
     cfg = GenerationConfig(
         temperature=args.temperature,
         seed=args.seed,
@@ -400,24 +512,38 @@ def main() -> None:
         max_retries=args.max_retries,
     )
 
-    harness = EvaluationHarness()
+    is_mock = args.dry_run or (args.provider == "mock")
 
-    if args.dry_run or args.provider == "mock":
-        print("=== DRY RUN MODE: Using Mock Provider (Zero API charges) ===")
-        # Mock handler that produces illustrative answers
+    # Announcement banner
+    print("=" * 60)
+    print("EvalClaim Evaluation Plan")
+    print("=" * 60)
+    print(f"Benchmark Version: {args.benchmark_version} ({len(available_tasks)} tasks in dataset)")
+    print(f"Prompt Version   : {resolved_prompt}")
+    print(f"Provider         : {'mock' if is_mock else 'gemini'}")
+    print(f"Model Identifier : {args.model}")
+    print(f"Selected Tasks   : {len(selected_tasks)} tasks -> {selected_tasks}")
+    print(f"Trials Per Task  : {args.trials}")
+    print(f"Planned Calls    : {len(selected_tasks) * args.trials}")
+    print("=" * 60)
+
+    if is_mock:
+        print(">>> MOCK RUN: Using synthetic mock provider (Zero network/API calls) <<<")
+        mock_conclusion = "MODEL_A_STATISTICALLY_SUPERIOR" if resolved_prompt == "evalclaim_v3" else "A_BETTER"
+
         def mock_dry_run_handler(prompt: str, config: GenerationConfig) -> ModelResponse:
             mock_payload = {
                 "verdict": "supported",
-                "conclusion_code": "A_BETTER",
-                "evidence_ids": ["E1", "E2", "E3"],
-                "reason": "Mock dry run response for pipeline verification.",
+                "conclusion_code": mock_conclusion,
+                "evidence_ids": ["E1", "E2"],
+                "reason": "Synthetic mock response for harness verification.",
             }
             return ModelResponse(
                 raw_text=json.dumps(mock_payload),
                 is_api_error=False,
-                latency_ms=15.0,
+                latency_ms=10.0,
                 prompt_token_count=120,
-                candidates_token_count=45,
+                candidates_token_count=40,
             )
 
         client = GeminiClient(
@@ -430,7 +556,7 @@ def main() -> None:
         if not api_key:
             print("ERROR: GEMINI_API_KEY environment variable is not set.", file=sys.stderr)
             print("To run live evaluations, copy .env.example to .env and set your API key.", file=sys.stderr)
-            print("Or run with --dry-run to test the pipeline without an API key.", file=sys.stderr)
+            print("Or run with --provider mock (default) or --dry-run to test without an API key.", file=sys.stderr)
             sys.exit(1)
 
         client = GeminiClient(
@@ -443,7 +569,8 @@ def main() -> None:
         client=client,
         task_ids=selected_tasks,
         trials_per_task=args.trials,
-        prompt_version=args.prompt_version,
+        benchmark_version=args.benchmark_version,
+        prompt_version=resolved_prompt,
         config=cfg,
     )
 

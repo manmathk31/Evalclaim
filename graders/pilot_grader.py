@@ -32,8 +32,9 @@ VALID_VERDICTS: Set[str] = {
     "insufficient_information",
 }
 
-# Recognized benchmark conclusion codes
+# Recognized benchmark conclusion codes (Pilot v1/v2 and Expanded v3)
 VALID_CONCLUSION_CODES: Set[str] = {
+    # Pilot v1 / v2 vocabulary
     "A_BETTER",
     "B_BETTER",
     "NO_SUPERIORITY_ESTABLISHED",
@@ -43,6 +44,15 @@ VALID_CONCLUSION_CODES: Set[str] = {
     "CANNOT_COMPARE",
     "METRIC_NOT_REPORTED",
     "B_HAS_HIGHER_AGGREGATE",
+    # Expanded v3 outcome taxonomy
+    "MODEL_A_STATISTICALLY_SUPERIOR",
+    "MODEL_B_STATISTICALLY_SUPERIOR",
+    "STATISTICAL_EQUIVALENCE_ESTABLISHED",
+    "MODEL_A_HIGHER_OBSERVED_PERFORMANCE",
+    "MODEL_B_HIGHER_OBSERVED_PERFORMANCE",
+    "INSUFFICIENT_INFORMATION_FOR_COMPARISON",
+    "CLAIMED_METRIC_NOT_REPORTED",
+    "NO_PARETO_DOMINANCE",
 }
 
 # Base scoring weights
